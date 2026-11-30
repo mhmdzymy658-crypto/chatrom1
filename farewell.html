@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خداحافظی پرو چت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120a2e;--bg2:#241263;--pink:#ff3d9a;--cyan:#3de8ff;--gold:#ffc83d;--text:#f3eeff;--dim:#b5a8e0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Vazirmatn',Tahoma,sans-serif;color:var(--text);background:radial-gradient(ellipse at 50% 0%,var(--bg2),var(--bg) 70%) fixed;line-height:1.9;overflow-x:hidden}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+section{position:relative;z-index:1;padding:64px 20px;max-width:880px;margin:0 auto}
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:22px}
+.title{font-family:'Press Start 2P',monospace;direction:ltr;font-size:clamp(28px,8.5vw,68px);line-height:1.25;color:#fff;
+text-shadow:0 0 6px var(--pink),0 0 18px var(--pink),0 0 42px var(--pink),4px 4px 0 #7b1259;animation:flick 5s infinite}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.55}94%{opacity:1}96%{opacity:.7}97%{opacity:1}}
+.sub{font-size:clamp(18px,4.5vw,28px);font-weight:700;color:var(--cyan);text-shadow:0 0 14px rgba(61,232,255,.55)}
+.game{color:var(--gold);font-weight:900}
+.cont{margin-top:8px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.cont p{color:var(--dim);font-size:16px}
+.ring{width:128px;height:128px;border-radius:50%;display:grid;place-items:center;border:4px solid var(--gold);
+box-shadow:0 0 24px rgba(255,200,61,.5),inset 0 0 24px rgba(255,200,61,.25);font-family:'Press Start 2P',monospace;font-size:44px;color:var(--gold);direction:ltr;transition:.4s}
+.ring.done{border-color:var(--pink);color:var(--pink);box-shadow:0 0 28px rgba(255,61,154,.6),inset 0 0 24px rgba(255,61,154,.3);font-size:15px;text-align:center;line-height:1.4}
+.btn{font:700 16px 'Vazirmatn',Tahoma,sans-serif;color:var(--bg);background:var(--gold);border:0;border-radius:999px;padding:12px 28px;cursor:pointer;box-shadow:0 5px 0 #b5861a;transition:transform .1s,box-shadow .1s}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b5861a}
+.btn.alt{background:var(--cyan);box-shadow:0 5px 0 #1a93a6}
+.btn.alt:active{box-shadow:0 1px 0 #1a93a6}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.scroll{position:absolute;bottom:22px;color:var(--dim);font-size:14px}
+h2{font-size:clamp(22px,5vw,32px);font-weight:900;margin-bottom:18px;color:var(--gold)}
+.card{background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);border-radius:22px;padding:30px;backdrop-filter:blur(6px)}
+.card p{font-size:18px;max-width:62ch}
+.sign{margin-top:18px;color:var(--cyan);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.stat{border-radius:18px;padding:22px 16px;text-align:center;background:linear-gradient(160deg,rgba(255,61,154,.22),rgba(61,232,255,.12));border:2px solid rgba(255,255,255,.14)}
+.stat b{display:block;font-size:clamp(28px,7vw,40px);font-weight:900;color:#fff}
+.stat span{color:var(--dim);font-size:15px}
+.crt{height:280px;overflow:hidden;border-radius:22px;border:3px solid var(--cyan);box-shadow:0 0 26px rgba(61,232,255,.35);position:relative;background:#0a0620}
+.crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 4px),linear-gradient(#0a0620 0,transparent 22%,transparent 78%,#0a0620 100%)}
+.roll{text-align:center;padding:0 16px;animation:roll 22s linear infinite}
+.roll div{padding:6px 0;font-size:18px}
+.roll small{display:block;color:var(--pink);font-size:14px;margin-top:18px}
+@keyframes roll{from{transform:translateY(280px)}to{transform:translateY(-100%)}}
+.stars{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px;text-align:center}
+.count{font-weight:700;color:var(--gold)}
+footer{position:relative;z-index:1;text-align:center;padding:40px 20px 60px;color:var(--dim)}
+footer strong{color:var(--text)}
+
+.chk{padding-top:40px;padding-bottom:10px}
+.chkhead{text-align:center;margin-bottom:18px}
+.ptxt{font-family:'Press Start 2P',monospace;direction:ltr;font-size:clamp(11px,3vw,15px);color:var(--cyan);text-shadow:0 0 12px var(--cyan);margin-bottom:10px}
+.chkhead h2{margin-bottom:6px;color:#fff;text-shadow:0 0 16px var(--pink)}
+.chkhead p{color:var(--dim);font-size:16px}
+.bar{height:16px;border-radius:99px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--pink),var(--cyan),var(--gold));box-shadow:0 0 16px var(--cyan);transition:width .5s cubic-bezier(.2,.9,.3,1.2)}
+.prog{margin:8px 2px 16px;color:var(--gold);font-weight:700;font-size:15px}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.q{font:inherit;color:inherit;text-align:right;cursor:pointer;display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);transition:border-color .25s,background .25s,transform .15s}
+.q:hover{transform:translateY(-2px);border-color:rgba(61,232,255,.6)}
+.q:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.q .box{flex:none;width:30px;height:30px;border-radius:9px;border:3px solid var(--cyan);display:grid;place-items:center;font-size:18px;color:transparent;box-shadow:0 0 10px rgba(61,232,255,.4);transition:.25s}
+.q b{display:block;font-size:17px;line-height:1.5}
+.q .ic{margin-inline-start:6px}
+.q p{color:var(--dim);font-size:14.5px;line-height:1.75;margin-top:3px}
+.q.on{background:linear-gradient(150deg,rgba(255,200,61,.2),rgba(255,61,154,.16));border-color:var(--gold)}
+.q.on .box{background:var(--gold);border-color:var(--gold);color:var(--bg);box-shadow:0 0 16px var(--gold);transform:rotate(-8deg) scale(1.1)}
+.win{margin-top:16px;text-align:center;padding:18px;border-radius:18px;border:2px dashed var(--gold);color:var(--gold);font-weight:900;font-size:18px;background:rgba(255,200,61,.08)}
+.win[hidden]{display:none}
+
+.hero{gap:16px;padding-top:44px}
+.scroll{position:static;margin-top:4px}
+.ttl{font-size:clamp(32px,9vw,60px);font-weight:900;line-height:1.3;color:#fff;text-shadow:0 0 10px rgba(255,61,154,.9),0 0 34px rgba(255,61,154,.55)}
+.status{min-height:30px;font-size:18px;font-weight:700;color:var(--gold)}
+.tl{position:relative;display:flex;flex-direction:column;align-items:center;margin-bottom:6px}
+.halo{position:absolute;inset:-30px -110px 60px;border-radius:50%;filter:blur(46px);opacity:.5;z-index:-1;transition:background .5s}
+.tl[data-state=red] .halo{background:radial-gradient(circle,#ff2b2b,transparent 65%)}
+.tl[data-state=yel] .halo{background:radial-gradient(circle,#ffd028,transparent 65%)}
+.tl[data-state=grn] .halo{background:radial-gradient(circle,#2bff7a,transparent 65%)}
+.arm,.pole{width:18px;background:linear-gradient(90deg,#14141a,#5a5a69 45%,#14141a)}
+.arm{height:26px}.pole{height:64px}
+.base{width:88px;height:14px;border-radius:9px 9px 0 0;background:linear-gradient(#4a4a58,#14141a)}
+.case{display:flex;flex-direction:column;gap:clamp(12px,3vw,18px);padding:clamp(14px,3.5vw,20px) clamp(14px,3.5vw,22px);border-radius:28px;border:3px solid #3b3b48;
+background:linear-gradient(145deg,#30303a,#101015 55%,#1f1f27);box-shadow:inset 0 0 0 3px #07070a,inset 0 3px 8px rgba(255,255,255,.14),0 22px 44px rgba(0,0,0,.6)}
+.lamp{--w:clamp(60px,17vw,80px);position:relative;width:var(--w);height:var(--w);border-radius:50%;background:#040406;box-shadow:inset 0 5px 12px #000,0 0 0 5px #17171d,0 0 0 7px #2c2c37}
+.lamp::before{content:"";position:absolute;z-index:2;left:-12px;right:-12px;top:-14px;height:calc(var(--w) * .55);border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(#08080b,#1b1b23);box-shadow:0 5px 8px rgba(0,0,0,.6)}
+.lamp i{position:absolute;inset:7px;border-radius:50%;background:radial-gradient(circle at 36% 30%,var(--c1),var(--c) 42%,var(--c2) 100%);filter:brightness(.26) saturate(.7);transition:filter .25s,box-shadow .25s;overflow:hidden}
+.lamp i::before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle,transparent 0 5px,rgba(0,0,0,.14) 5px 6px)}
+.lamp i::after{content:"";position:absolute;width:55%;height:34%;top:10%;left:14%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0));transform:rotate(-24deg)}
+.lamp.on i{filter:none;box-shadow:0 0 26px 8px var(--c),0 0 90px 28px color-mix(in srgb,var(--c) 55%,transparent)}
+.lamp.red{--c:#ff2b2b;--c1:#ffc4b8;--c2:#7a0000}
+.lamp.yel{--c:#ffcf26;--c1:#fff3b0;--c2:#8a5a00}
+.lamp.grn{--c:#22f074;--c1:#c4ffd9;--c2:#006b2c}
+.lamp.blink i{animation:bl .5s steps(2) infinite}
+@keyframes bl{50%{filter:brightness(.26) saturate(.7);box-shadow:none}}
+.btn:disabled{opacity:.55;cursor:default;transform:none}
+@media (prefers-reduced-motion:reduce){.lamp.blink i{animation:none}}
+
+.ft{position:relative;z-index:1;text-align:right;color:var(--dim);margin-top:30px;padding:0 20px 26px;background:linear-gradient(rgba(10,6,32,0),rgba(10,6,32,.88) 40%);border-top:0}
+.ft::before{content:"";display:block;height:3px;max-width:880px;margin:0 auto 34px;border-radius:3px;background:linear-gradient(90deg,var(--pink),var(--cyan),var(--gold));box-shadow:0 0 18px rgba(61,232,255,.5)}
+.ftin{max-width:880px;margin:0 auto;display:grid;grid-template-columns:1.5fr 1fr 1.2fr;gap:30px}
+.logo{font-size:26px;font-weight:900;color:#fff;text-shadow:0 0 14px var(--pink);margin-bottom:6px}
+.ftbrand p{font-size:14.5px;line-height:1.9;max-width:36ch}
+.badge{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 14px;border-radius:99px;font-size:14px;font-weight:700;color:#ff8a8a;background:rgba(255,43,43,.12);border:1px solid rgba(255,43,43,.5)}
+.badge i{width:9px;height:9px;border-radius:50%;background:#ff2b2b;box-shadow:0 0 10px #ff2b2b;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.ftcol h3{font-size:16px;font-weight:900;color:#fff;margin-bottom:10px}
+.ftcol a,.ftcol li{display:block;font-size:14.5px;line-height:1.7;padding:3px 0;color:var(--dim);text-decoration:none;list-style:none}
+.ftcol a:hover{color:var(--cyan)}
+.ftcol a:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px}
+.ftcol strong{color:var(--text)}
+.ftbar{max-width:880px;margin:30px auto 0;padding-top:18px;border-top:1px solid rgba(255,255,255,.14);display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;font-size:14px}
+.ftbar b{color:var(--gold)}
+@media (max-width:680px){.ftin{grid-template-columns:1fr;gap:24px}.ftbar{flex-direction:column;align-items:flex-start}}
+@media (prefers-reduced-motion:reduce){.badge i{animation:none}}
+@media (prefers-reduced-motion:reduce){.title,.roll{animation:none}.roll{transform:none}.crt{overflow:auto}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<section class="hero" id="top">
+  <div class="tl" id="tl" data-state="grn">
+    <div class="halo"></div>
+    <div class="arm"></div>
+    <div class="case">
+      <div class="lamp red"><i></i></div>
+      <div class="lamp yel"><i></i></div>
+      <div class="lamp grn"><i></i></div>
+    </div>
+    <div class="pole"></div><div class="base"></div>
+  </div>
+  <h1 class="ttl">ایست‌بازرسی پرو چت</h1>
+  <div class="sub">تا آپدیت بعدی و کامل شدن این امکانات</div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <button class="btn" id="goBtn" type="button">چراغ سبز بزن</button>
+  <div class="scroll">↓ امکانات پرو چت رو ببین</div>
+</section>
+
+<section class="chk" id="chk">
+  <div class="chkhead">
+    <div class="ptxt">GUIDE</div>
+    <h2>راهنمای پرو چت</h2>
+    <p>این امکانات تا آپدیت بعدی کامل‌تر می‌شن. هر مورد رو تیک بزن تا مرورشون کنی.</p>
+  </div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="prog" id="prog"></div>
+  <div class="qs" id="qs"></div>
+  <div class="win" id="win" hidden>🏆 همه‌ی امکانات رو مرور کردی. تا آپدیت بعدی و سرور قوی‌تر!</div>
+</section>
+
+
+
+<section id="msgsec">
+  <h2>یه پیام از سازنده</h2>
+  <div class="card">
+    <p id="msg"></p>
+    <p class="sign" id="sign"></p>
+  </div>
+</section>
+
+<section>
+  <h2>پرو چت چی داره؟</h2>
+  <div class="stats" id="stats"></div>
+</section>
+
+<section id="crew">
+  <h2>سازنده‌ها</h2>
+  <div class="crt" aria-label="سازنده‌ها">
+    <div class="roll" id="roll"></div>
+  </div>
+</section>
+
+<section>
+  <h2>آخرین امتیاز</h2>
+  <div class="card stars">
+    <button class="btn alt" id="starBtn" type="button">ستاره بفرست ⭐</button>
+    <div>تا حالا <span class="count" id="starCount">۰</span> ستاره برای پرو چت فرستاده شده</div>
+  </div>
+</section>
+
+<footer class="ft">
+  <div class="ftin">
+    <div class="ftbrand">
+      <div class="logo">پرو چت</div>
+      <p>بازی نقاشی آنلاین فارسی با دوستان: نقاشی امتیازی، حذفی و دوئل، همراه با چت، لیگ و جام.</p>
+      <span class="badge"><i></i> بسته تا آپدیت بعدی</span>
+    </div>
+    <nav class="ftcol" aria-label="لینک‌ها">
+      <h3>صفحه</h3>
+      <a href="#chk">راهنمای پرو چت</a>
+      <a href="#msgsec">پیام سازنده</a>
+      <a href="#crew">سازنده‌ها</a>
+      <a href="#top">بالای صفحه ↑</a>
+    </nav>
+    <div class="ftcol">
+      <h3>وضعیت</h3>
+      <ul>
+        <li>سایت <strong id="closeDate"></strong> بسته‌ست</li>
+        <li>آخرین نسخه: <bdi dir="ltr">1.99.22</bdi></li>
+        <li id="contact"></li>
+      </ul>
+    </div>
+  </div>
+  <div class="ftbar">
+    <span>© ۱۴۰۵ پرو چت. همه‌ی حقوق محفوظ است.</span>
+    <span>ساخته‌شده با 💜 توسط <b>ممد فرعون</b></span>
+  </div>
+</footer>
+
+<script>
+/* ====== اینجا رو با اطلاعات خودت عوض کن ====== */
+const CONFIG = {
+  gameName: "پرو چت",
+  closeDate: "تا آپدیت بعدی",
+  contact: "برمی‌گردیم، این بار با سرور قوی‌تر 💜",
+  sign: "— ممد فرعون، سازنده پرو چت",
+  message: "پرو چت با یه ایده ساده شروع شد: نقاشی بکشیم، حدس بزنیم و با دوستامون بخندیم. شما با هر دست بازی، هر چت و هر رقابت توی لیگ و جام، این بازی رو زنده نگه داشتید. فعلاً سرور جواب‌گوی این‌همه شور و هیجان نیست، برای همین سایت رو تا آپدیت بعدی می‌بندم. قول می‌دم برگردم، با سرور قوی و امکانات بهتر. تا اون روز، خداحافظ و ممنون از همراهی‌تون.",
+  stats: [
+    { n: 3, label: "حالت نقاشی: امتیازی، حذفی و دوئل" },
+    { t: "لیگ و جام", label: "رقابت بین بازیکن‌ها" },
+    { t: "چت و دوستان", label: "گپ و بازی با هم" },
+    { t: "فروشگاه", label: "پروفایل و جایزه" }
+  ],
+  credits: [
+    ["طراحی و برنامه‌نویسی", "ممد فرعون"],
+    ["تست‌کننده‌ها", "همه‌ی دوستانی که باگ پیدا کردند"],
+    ["ایده‌ها و پیشنهادها", "بازیکن‌های عزیز پرو چت"],
+    ["تشکر ویژه", "تک‌تک شما که نقاشی کشیدید و حدس زدید"]
+  ]
+};
+/* ============================================ */
+const fa = n => Number(n).toLocaleString("fa-IR");
+const $ = id => document.getElementById(id);
+document.title = "خداحافظی · " + CONFIG.gameName;
+$("msg").textContent = CONFIG.message;
+$("sign").textContent = CONFIG.sign;
+$("closeDate").textContent = CONFIG.closeDate;
+$("contact").textContent = CONFIG.contact;
+$("stats").innerHTML = CONFIG.stats.map((s, i) =>
+  '<div class="stat"><b' + (s.n ? ' data-n="' + s.n + '"' : '') + '>' + (s.n ? fa(0) : s.t) + '</b><span>' + s.label + '</span></div>').join("");
+$("roll").innerHTML = CONFIG.credits.map(c => "<div><small>" + c[0] + "</small>" + c[1] + "</div>").join("") +
+  "<div><small>و در آخر</small>ممنون که بودید 💜</div>";
+
+/* چراغ راهنمایی */
+const tl = $("tl"), lamps = { red: tl.querySelector(".red"), yel: tl.querySelector(".yel"), grn: tl.querySelector(".grn") };
+const MSG = {
+  red: ["🔴 ایست! سرور داره قوی‌تر می‌شه", "#ff6b6b"],
+  yel: ["🟡 چراغ داره عوض می‌شه…", "#ffd028"],
+  grn: ["🟢 ", "#2bff7a"]
+};
+function setLight(c, blink) {
+  for (const k in lamps) { lamps[k].classList.toggle("on", k === c); lamps[k].classList.remove("blink"); }
+  if (blink) lamps[c].classList.add("blink");
+  tl.dataset.state = c;
+  $("status").textContent = c === "grn" ? "" : MSG[c][0];
+  $("status").style.color = MSG[c][1];
+}
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+if (still) setLight("red");
+else { setLight("grn"); setTimeout(() => setLight("yel"), 700); setTimeout(() => setLight("red"), 1500); }
+$("goBtn").addEventListener("click", () => {
+  const btn = $("goBtn"); btn.disabled = true;
+  setLight("yel", true);
+  setTimeout(() => {
+    setLight("red");
+    $("status").textContent = "🔴 هنوز زوده! چراغ سبز با آپدیت بعدی میاد";
+    const r = tl.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, 50);
+    btn.disabled = false;
+  }, 1600);
+});
+
+/* شمارنده‌ی آمار */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const el = e.target, end = +el.dataset.n, t0 = performance.now();
+  (function step(t) {
+    const p = Math.min((t - t0) / 1400, 1);
+    el.textContent = fa(Math.round(end * (1 - Math.pow(1 - p, 3))));
+    if (p < 1) requestAnimationFrame(step);
+  })(t0);
+  io.unobserve(el);
+}), { threshold: .6 });
+document.querySelectorAll(".stat b").forEach(b => io.observe(b));
+
+/* آسمان ستاره‌ای + انفجار ستاره */
+const cv = $("sky"), cx = cv.getContext("2d");
+let W, H, stars = [], sparks = [];
+function resize() {
+  W = cv.width = innerWidth; H = cv.height = innerHeight;
+  stars = Array.from({ length: Math.round(W * H / 9000) }, () => ({
+    x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.8 + .3, p: Math.random() * 6.28
+  }));
+}
+addEventListener("resize", resize); resize();
+const colors = ["#ff3d9a", "#3de8ff", "#ffc83d", "#ffffff"];
+function burst(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, v = Math.random() * 6 + 2;
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, life: 1, c: colors[i % 4], s: Math.random() * 4 + 2 });
+  }
+}
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+function draw(t) {
+  cx.clearRect(0, 0, W, H);
+  for (const s of stars) {
+    cx.globalAlpha = calm ? .7 : .35 + .65 * Math.abs(Math.sin(t / 900 + s.p));
+    cx.fillStyle = "#fff";
+    cx.fillRect(s.x, s.y, s.r, s.r);
+  }
+  for (const p of sparks) {
+    p.x += p.vx; p.y += p.vy; p.vy += .12; p.life -= .014;
+    cx.globalAlpha = Math.max(p.life, 0);
+    cx.fillStyle = p.c;
+    cx.fillRect(p.x, p.y, p.s, p.s);
+  }
+  sparks = sparks.filter(p => p.life > 0);
+  cx.globalAlpha = 1;
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+let sent = 0;
+$("starBtn").addEventListener("click", e => {
+  sent++;
+  $("starCount").textContent = fa(sent);
+  const r = e.currentTarget.getBoundingClientRect();
+  burst(r.left + r.width / 2, r.top + r.height / 2, 40);
+});
+
+/* ایست‌بازرسی (چک‌لیست راهنمای بازی) */
+const CHECKS = [
+  ["🎨", "امتیازی ۴ نفره", "نوبتی نقاشی می‌کشی و بقیه توی ۲۰ ثانیه از بین ۱۰ گزینه حدس می‌زنن."],
+  ["🛡️", "حذفی ۶ نفره", "ربات نقاشی می‌کشه، هر کس ۲ جون داره و آخرین نفرِ زنده برنده‌ست."],
+  ["⚔️", "دوئل ۲ نفره", "رو در رو با یه حریف. بازی سریع، بدون معطلی."],
+  ["💎", "الماس برای برنده", "برنده‌ی هر بازی سریع الماس می‌گیره و می‌تونه خرج کنه."],
+  ["🏆", "لیگ و جام", "رتبه بگیر، توی لیگ بالا برو و به جام برسون خودتو."],
+  ["💬", "چت روم و پیوی", "چت روم عمومی برای همه‌ست. برای پیوی درخواست می‌دی و طرف باید قبول کنه."],
+  ["🤝", "اتحاد", "VIPها اتحاد می‌سازن (تا ۳۰ نفر، با آیدی و پروفایل مخصوص). بقیه از جستجو عضو می‌شن."],
+  ["🎁", "هدیه و بازار", "از پروفایل هر کاربر الماس یا کارت هدیه بده. کارت‌ها رو توی فروشگاه ← بازار بخر و بفروش."],
+  ["🎤", "صدا، موزیک و بازی توی چت", "دکمه‌ی ＋ رو بزن: ایموجی، عکس، تاس، شیر یا خط، دعوت به کوییز، ضبط صدا و ارسال موزیک."],
+  ["🎡", "چرخ شانس روزانه", "هر روز یه بار بچرخون و ببین چی گیرت میاد."],
+  ["🤖", "ربات پرو چت", "با /help دستورها رو ببین: جوک، تاس، آنلاین‌ها، برترین پیام و راهنمای بازی."],
+  ["🖼️", "زمینه‌ی چت", "با دکمه‌ی 🎨 بالای هر چت، زمینه‌ی دلخواهت رو انتخاب یا دانلود کن."],
+  ["📣", "کانال رسمی", "هر آپدیت و تغییر تازه خودکار توی کانال رسمی پرو چت اعلام می‌شه."]
+];
+const qs = $("qs");
+qs.innerHTML = CHECKS.map((c, i) =>
+  '<button class="q" type="button" aria-pressed="false" data-i="' + i + '"><span class="box">✓</span><span><b><span class="ic">' +
+  c[0] + '</span> ' + c[1] + '</b><p>' + c[2] + '</p></span></button>').join("");
+function upd() {
+  const n = qs.querySelectorAll(".q.on").length, t = CHECKS.length;
+  $("barFill").style.width = (n / t * 100) + "%";
+  $("prog").textContent = "مرحله‌ی " + fa(n) + " از " + fa(t);
+  $("win").hidden = n < t;
+}
+qs.addEventListener("click", e => {
+  const q = e.target.closest(".q"); if (!q) return;
+  const on = q.classList.toggle("on");
+  q.setAttribute("aria-pressed", on);
+  const r = q.getBoundingClientRect();
+  if (on) burst(r.right - 30, r.top + 28, 22);
+  upd();
+  if (qs.querySelectorAll(".q.on").length === CHECKS.length) burst(innerWidth / 2, innerHeight / 3, 120);
+});
+upd();
+</script>
+</body>
+</html>
