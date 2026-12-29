@@ -20015,7 +20015,7 @@ if (__rShop && !__rShop.__stkShop) {
   renderShop.__stkShop = true;
 } }
 
-const CURRENT_VERSION = "1.99.22";
+const CURRENT_VERSION = "1.99.24";
 window.__pcLatestVer = '';
 async function performAppUpdate(newVer) {
   try { toast('🔄 در حال دریافت و نصب بروزرسانی جدید…'); } catch (_) {}
@@ -20278,7 +20278,7 @@ function xhrUploadStoryBucket(bucket, sp, blob, mime, token, onBytes, stopRef, m
         finished = true;
         try { xhr.abort(); } catch (_) {}
         reject(new Error('upload_timeout'));
-      }, 32000);
+      }, 60000);
     };
     const cleanup = () => { clearTimeout(stallTimer); };
     if (stopRef) {
@@ -20293,7 +20293,6 @@ function xhrUploadStoryBucket(bucket, sp, blob, mime, token, onBytes, stopRef, m
       };
     }
     xhr.open(method, endpoint, true);
-    xhr.timeout = 90000;
     xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
     xhr.setRequestHeader('Authorization', 'Bearer ' + (token || SUPABASE_ANON_KEY));
     xhr.setRequestHeader('x-upsert', 'false');
@@ -20304,8 +20303,8 @@ function xhrUploadStoryBucket(bucket, sp, blob, mime, token, onBytes, stopRef, m
     xhr.upload.onprogress = e => {
       resetStall();
       const tot = e.lengthComputable && e.total > 0 ? e.total : (blob.size || 1);
-      const pct = Math.min(92, Math.max(1, Math.round((e.loaded / tot) * 92)));
-      if (onBytes) onBytes(pct, Math.min(blob.size, e.loaded), blob.size || tot);
+      const frac = Math.min(1, e.loaded / tot);
+      if (onBytes) onBytes(Math.floor(frac * 100), Math.round(frac * blob.size), blob.size || tot);
     };
     xhr.onload = () => {
       cleanup();
@@ -20316,10 +20315,10 @@ function xhrUploadStoryBucket(bucket, sp, blob, mime, token, onBytes, stopRef, m
         const pub = supa.storage.from(bucket).getPublicUrl(sp).data.publicUrl;
         return resolve({ url: pub, bucket });
       }
-      let msg = 'upload_' + xhr.status;
-      try { const j = JSON.parse(xhr.responseText || '{}'); msg = j.message || j.error || msg; } catch (_) {}
+      let msg = 'upload_' + xhr.status, code = xhr.status;
+      try { const j = JSON.parse(xhr.responseText || '{}'); msg = j.message || j.error || msg; code = Number(j.statusCode) || code; } catch (_) {}
       const err = new Error(msg);
-      err.status = xhr.status;
+      err.status = code;
       reject(err);
     };
     xhr.onerror = () => { cleanup(); if (!finished) { finished = true; reject(new Error('network_upload')); } };
@@ -20362,103 +20361,36 @@ function probeUnknownStoryFile(file) {
   });
 }
 async function uploadStoryWithProgress(sp, blob, mime, onPct, stopRef) {
-  let token = SUPABASE_ANON_KEY;
-  try {
-    const { data } = await supa.auth.getSession();
-    if (data && data.session && data.session.access_token) token = data.session.access_token;
-  } catch (_) {}
-  if (!token || token === SUPABASE_ANON_KEY) {
+  const getToken = async force => {
     try {
-      const rf = await supa.auth.refreshSession();
-      if (rf?.data?.session?.access_token) token = rf.data.session.access_token;
-    } catch (_) {}
-  }
-  let refreshed = false;
-  let lastErr = null;
-  let bestPct = 1;
-  let bestBytes = 0;
-  const emitPct = (p, sent, tot) => {
-    const nextP = Math.max(bestPct, Math.min(100, Math.round(p || 0)));
-    bestPct = nextP;
-    const safeTot = tot || blob.size || 1;
-    bestBytes = Math.max(bestBytes, Math.min(safeTot, sent || Math.round((nextP / 100) * safeTot)));
-    if (onPct) onPct(bestPct, bestBytes, safeTot);
+      const r = force ? await supa.auth.refreshSession() : await supa.auth.getSession();
+      return r?.data?.session?.access_token || '';
+    } catch (_) { return ''; }
   };
+  let token = (await getToken(false)) || (await getToken(true)) || SUPABASE_ANON_KEY;
+  let refreshed = false, lastErr = null;
   const badSet = (window._pcBadStoryBuckets = window._pcBadStoryBuckets || new Set());
-  const cached = window._pcStoryBucket;
-  const baseBuckets = ['postino', 'chat', 'stories'];
-  const ordered = cached && baseBuckets.includes(cached)
-    ? [cached, ...baseBuckets.filter(b => b !== cached)]
-    : baseBuckets;
-  const buckets = ordered.filter(b => !badSet.has(b));
-  const tryBuckets = buckets.length ? buckets : baseBuckets;
-  const isMissingBucket = err => {
-    const msg = String(err && (err.message || err.error || err) || '');
-    return err?.status === 404 || /bucket.*not\s*found|not\s*found/i.test(msg);
-  };
-  for (const bucket of tryBuckets) {
-    if (stopRef && stopRef.abort) throw new Error('abort');
-    try {
-      const res = await xhrUploadStoryBucket(bucket, sp, blob, mime, token, emitPct, stopRef, 'POST', true);
-      window._pcStoryBucket = bucket;
-      return res;
-    } catch (e) {
-      if (e && e.message === 'abort') throw e;
-      lastErr = e;
-      if (isMissingBucket(e)) { badSet.add(bucket); continue; }
-      if ((e?.status === 401 || e?.status === 403) && !refreshed) {
-        refreshed = true;
-        try {
-          const rf = await supa.auth.refreshSession();
-          if (rf?.data?.session?.access_token) {
-            token = rf.data.session.access_token;
-            const res2 = await xhrUploadStoryBucket(bucket, sp, blob, mime, token, emitPct, stopRef, 'POST', true);
-            window._pcStoryBucket = bucket;
-            return res2;
-          }
-        } catch (er) {
-          lastErr = er;
-          if (isMissingBucket(er)) { badSet.add(bucket); continue; }
-        }
-      }
-      if (e?.status === 400 || e?.status === 405 || e?.status === 415) {
-        try {
-          const resRaw = await xhrUploadStoryBucket(bucket, sp, blob, mime, token, emitPct, stopRef, 'POST', false);
-          window._pcStoryBucket = bucket;
-          return resRaw;
-        } catch (eraw) {
-          if (eraw && eraw.message === 'abort') throw eraw;
-          lastErr = eraw;
-          if (isMissingBucket(eraw)) { badSet.add(bucket); continue; }
-        }
-      }
+  const base = ['postino', 'chat', 'stories'], cached = window._pcStoryBucket;
+  const ordered = cached ? [cached, ...base.filter(b => b !== cached)] : base;
+  const usable = ordered.filter(b => !badSet.has(b));
+  for (const bucket of (usable.length ? usable : base)) {
+    let form = true;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (stopRef && stopRef.abort) throw new Error('abort');
       try {
-        if (stopRef && stopRef.abort) throw new Error('abort');
-        let simPct = Math.max(15, bestPct);
-        const beat = setInterval(() => {
-          simPct = Math.min(92, simPct + 4);
-          emitPct(simPct, Math.round((simPct / 100) * blob.size), blob.size);
-        }, 550);
-        try {
-          const up = await Promise.race([
-            supa.storage.from(bucket).upload(sp, blob, { contentType: mime, cacheControl: '43200', upsert: false }),
-            new Promise((_, rej) => setTimeout(() => rej(new Error('upload_timeout')), 35000))
-          ]);
-          if (stopRef && stopRef.abort) throw new Error('abort');
-          if (!up.error) {
-            window._pcStoryBucket = bucket;
-            emitPct(100, blob.size, blob.size);
-            return { url: supa.storage.from(bucket).getPublicUrl(sp).data.publicUrl, bucket };
-          }
-          lastErr = up.error;
-          if (isMissingBucket(up.error)) badSet.add(bucket);
-        } finally {
-          clearInterval(beat);
-        }
-      } catch (e2) {
-        if (e2 && e2.message === 'abort') throw e2;
-        lastErr = e2;
-        if (isMissingBucket(e2)) badSet.add(bucket);
+        const res = await xhrUploadStoryBucket(bucket, sp, blob, mime, token, onPct, stopRef, 'POST', form);
+        window._pcStoryBucket = bucket;
+        return res;
+      } catch (e) {
+        if (e && e.message === 'abort') throw e;
+        lastErr = e;
+        const msg = String(e?.message || '');
+        if (e?.status === 404 || /bucket.*not\s*found/i.test(msg)) { badSet.add(bucket); break; }
+        if (!refreshed && (e?.status === 401 || /jwt|expired/i.test(msg))) { refreshed = true; token = (await getToken(true)) || token; continue; }
+        if (form && (e?.status === 400 || e?.status === 405 || e?.status === 415)) { form = false; continue; }
+        /* اینترنت قطع/کند: باکت‌های دیگر هم همین وضع را دارند */
+        if (/network_upload|upload_timeout/.test(msg)) throw e;
+        break;
       }
     }
   }
@@ -20470,10 +20402,7 @@ async function uploadStoryWithProgress(sp, blob, mime, onPct, stopRef) {
         rd.onerror = reject;
         rd.readAsDataURL(blob);
       });
-      if (dataUrl && dataUrl.startsWith('data:image/')) {
-        emitPct(100, blob.size, blob.size);
-        return { url: dataUrl, bucket: 'inline' };
-      }
+      if (dataUrl.startsWith('data:image/')) return { url: dataUrl, bucket: 'inline' };
     } catch (_) {}
   }
   throw lastErr || new Error('upload');
@@ -21427,14 +21356,14 @@ function storyModal(defaultTarget = 'self') {
     st.abort = false; st.cancel = null; st.publishing = true; st._hudMaxPct = 0;
     const goBtn = q('#sGo');
     goBtn.disabled = true; goBtn.textContent = 'در حال ارسال…';
-    setProgressHud(true, 4, '۱/۴ آماده‌سازی رسانه…', st.mode === 'text' ? 'طراحی بوم استوری' : (st.file ? `${fmtMb(st.file.size)} مگابایت` : ''));
+    setProgressHud(true, 0, '۱/۴ آماده‌سازی رسانه…', st.mode === 'text' ? 'طراحی بوم استوری' : (st.file ? `${fmtMb(st.file.size)} مگابایت` : ''));
 
     try {
       let r;
       const hasDoodle = st.drawStrokes.length > 0;
       const needsCanvas = st.mode === 'text' || (!st.isVid && st.imgEl && (st.filter !== 'none' || overlayText || st.sticker !== 'none' || hasDoodle || st.fitMode === 'cover'));
       if (needsCanvas) {
-        setProgressHud(true, 16, '۲/۴ رندر گرافیکی استوری…', 'در حال اعمال فیلتر، متن و برچسب');
+        setProgressHud(true, 0, '۲/۴ رندر گرافیکی استوری…', 'در حال اعمال فیلتر، متن و برچسب');
         await new Promise(res => requestAnimationFrame(res));
         r = await renderIgStoryCanvas({
           mode: st.mode,
@@ -21458,13 +21387,13 @@ function storyModal(defaultTarget = 'self') {
           hasDoodle
         });
         if (st.abort) throw new Error('abort');
-        setProgressHud(true, 42, '۲/۴ تصویر استوری آماده شد', `${fmtMb(r.blob.size)} مگابایت`);
+        setProgressHud(true, 0, '۲/۴ تصویر استوری آماده شد', `${fmtMb(r.blob.size)} مگابایت`);
       } else if (!st.isVid && st.preparedImg && st.preparedImg.blob) {
         r = { blob: st.preparedImg.blob, mime: st.preparedImg.mime || 'image/jpeg', dur: 6, kind: 'image' };
-        setProgressHud(true, 42, '۲/۴ تصویر آماده شد', `${fmtMb(r.blob.size)} مگابایت`);
+        setProgressHud(true, 0, '۲/۴ تصویر آماده شد', `${fmtMb(r.blob.size)} مگابایت`);
       } else {
         r = await prepareStoryAsset(st.file, (p, lbl) => {
-          setProgressHud(true, 5 + Math.round(p * 0.37), '۲/۴ ' + (lbl || 'پردازش رسانه…'), st.file ? `${fmtMb(st.file.size)} MB` : '');
+          setProgressHud(true, p, '۲/۴ ' + (lbl || 'پردازش رسانه…'), st.file ? `${fmtMb(st.file.size)} MB` : '');
         }, st, st.fileKind || (st.isVid ? 'video' : 'image'));
       }
 
@@ -21477,10 +21406,11 @@ function storyModal(defaultTarget = 'self') {
       const ext = /png/.test(mime) ? 'png' : /webp/.test(mime) ? 'webp' : /jpeg|jpg/.test(mime) ? 'jpg' : /mp4/.test(mime) ? 'mp4' : 'webm';
       const sp = target === 'self' ? `${me.uid}/${at}_${rand}.${ext}` : `${me.uid}/room_${target}_${at}_${rand}.${ext}`;
 
-      setProgressHud(true, 45, '۳/۴ آپلود به سرور…', `۰.۰ / ${fmtMb(r.blob.size)} MB`);
+      st._hudMaxPct = 0;   // نوار آپلود از صفر و فقط با بایت‌های واقعی
+      setProgressHud(true, 0, '۳/۴ آپلود به سرور…', `0.0 / ${fmtMb(r.blob.size)} MB`);
       const upRes = await uploadStoryWithProgress(sp, r.blob, mime, (upPct, sentB, totB) => {
-        const mapped = 45 + Math.round(upPct * 0.49);
-        setProgressHud(true, mapped, '۳/۴ در حال آپلود استوری…', `${fmtMb(sentB)} / ${fmtMb(totB)} MB`);
+        if (upPct >= 100) setProgressHud(true, 99, '۳/۴ منتظر تأیید سرور…', `${fmtMb(totB)} / ${fmtMb(totB)} MB`);
+        else setProgressHud(true, upPct, '۳/۴ در حال آپلود استوری…', `${fmtMb(sentB)} / ${fmtMb(totB)} MB`);
       }, st);
 
       if (st.abort) {
@@ -21488,7 +21418,7 @@ function storyModal(defaultTarget = 'self') {
         throw new Error('abort');
       }
 
-      setProgressHud(true, 96, '۴/۴ ثبت و انتشار نهایی…', target === 'channel' ? 'کانال رسمی' : target === 'public' ? 'گپ عمومی' : 'استوری من');
+      setProgressHud(true, 100, '۴/۴ ثبت و انتشار نهایی…', target === 'channel' ? 'کانال رسمی' : target === 'public' ? 'گپ عمومی' : 'استوری من');
       const payload = {
         uid: target === 'self' ? me.uid : ('room_' + target),
         authorUid: me.uid,
@@ -21558,7 +21488,7 @@ function storyModal(defaultTarget = 'self') {
               ? 'اینترنت کند یا قطع شد؛ روی تلاش مجدد بزن'
               : /bucket|not found|policy|row-level|JWT|permission|401|403/i.test(m)
                 ? 'دسترسی ثبت استوری در سرور رد شد'
-                : 'ارسال استوری متوقف شد؛ دوباره تلاش کن';
+                : 'ارسال استوری متوقف شد؛ دوباره تلاش کن (' + m.slice(0, 80) + ')';
         setProgressHud(true, 0, 'منتشر نشد 😕', niceMsg, true);
       } else {
         setProgressHud(false);
@@ -22718,14 +22648,15 @@ function dgBuild(s) {
     <div class="dg-sizes">${[0, 1, 2, 3].map(i => `<button class="dg-sz ${i === 1 ? 'on' : ''}" data-w="${i}" aria-label="اندازه"><i style="width:${7 + i * 5}px;height:${7 + i * 5}px"></i></button>`).join('')}<button class="btn ghost dg-undo" id="dgUndo" type="button" disabled aria-label="برگردان خط قبلی">↶ برگردان</button><button class="btn ghost dg-clear" id="dgClear">🗑 پاک</button></div></div>`;
   const opts = (rd.options || []).map((o, i) => `<button class="dgx-op" data-i="${i}">${esc(o)}</button>`).join('');
   $('qzBody').onclick = null;
-  $('qzBody').innerHTML = `<div class="dgx">
+  $('qzBody').innerHTML = `<div class="dgx v2">
     <div id="dgNet" class="dg-net ${dgFails >= 3 ? '' : 'hidden'}">⏳ اتصال ضعیف؛ در حال اتصال مجدد…</div>
     <div class="dgx-bar"><i id="dgBar"></i><b id="dgW">?</b><span class="dgx-t" id="dgT"></span></div>
     <div class="dgx-info"><span class="dgx-rd" id="dgRd"></span><span class="dgx-who" id="dgWho"></span></div>
     <div class="dgx-pl" id="dgPl"></div>
-    <div class="dgx-fw"><div class="dgx-frame"><div class="dgx-board ${boardCls(me)}"><canvas id="dgCv"></canvas><div class="dg-cover" id="dgCover"></div></div><div class="dgx-tray"><i></i><i></i><i></i></div></div><div class="dgx-acts">${R.mode === 'elim' ? '<button id="dgRep" aria-label="گزارش">🚩 گزارش</button>' : '<button id="dgChest" aria-label="صندوق پیام">🧰 پیام</button>'}<button id="dgGif" aria-label="GIF">🎞 گیف</button><button id="dgSnd" type="button" aria-label="صدا">${soundOn ? '🔊' : '🔇'}</button><button id="dgOut2" aria-label="خروج از بازی">🚪 خروج</button></div><div id="dgQ"></div><div class="dgx-rdpill" id="dgRdP"></div><button class="dgx-retry" id="dgRetry" style="display:none"></button></div>
+    <div class="dgx-fw"><div class="dgx-frame"><div class="dgx-board ${boardCls(me)}"><canvas id="dgCv"></canvas><div class="dg-cover" id="dgCover"></div></div><div class="dgx-tray"><i></i><i></i><i></i></div></div><div id="dgQ"></div><div class="dgx-rdpill" id="dgRdP"></div><button class="dgx-retry" id="dgRetry" style="display:none"></button></div>
     ${drawer ? tools : `<div class="dgx-opts" id="dgOpts">${opts}</div>`}
-    <div class="dgx-note" id="dgNote"></div></div>`;
+    <div class="dgx-note" id="dgNote"></div>
+    <div class="dgx-acts">${R.mode === 'elim' ? '<button id="dgRep" aria-label="گزارش">🚩</button>' : '<button id="dgChest" aria-label="صندوق پیام">🧰</button>'}<button id="dgGif" aria-label="GIF">🎞</button><button id="dgSnd" type="button" aria-label="صدا">${soundOn ? '🔊' : '🔇'}</button><button id="dgOut2" aria-label="خروج از بازی">🚪</button></div></div>`;
   qzSyncMode();
   const cv = $('dgCv'); dgSizeCanvas(cv); dgViewSt = { last: null }; dgStrokeLast = 0; dgFinalPull = '';
   if (drawer) { dgBindDraw(cv); dgLoadChalk(); }
@@ -23161,7 +23092,7 @@ function dgFrame() {
   if (R.phase === 'play') {
     if (now < R.pstart) {
       const sec = fa(Math.ceil((R.pstart - now) / 1000));
-      cov = R.mode === 'score' ? `<small>نقاش این دور</small><b>${dgNm(rd.drawer)}</b><em>${sec}</em>`
+      cov = R.mode === 'score' ? (dgDrawer ? `<small>باید این موضوع رو بکشی:</small><b>${esc(s.me?.word || '؟')}</b><em>${sec}</em>` : `<small>نقاش این دور</small><b>${dgNm(rd.drawer)}</b><em>${sec}</em>`)
         : R.round === DG_SLOW ? `<small>⚠️ از این دور به بعد</small><b style="font-size:1.15rem;line-height:1.8">هر کس دیرتر جواب بدهد<br>نوبتی حذف می‌شود!</b><em>${sec}</em>`
         : `<small>آماده باش…</small><em>${sec}</em>`; txt = '⏳';
     } else {
@@ -23183,7 +23114,7 @@ function dgFrame() {
     try { dgResUpdate(s); } catch (e) { /* بی‌صدا */ }
   }
   dgResTick();
-  if (cover.dataset.k !== cov) { cover.dataset.k = cov; cover.innerHTML = cov; cover.style.display = cov ? 'grid' : 'none'; }
+  if (cover.dataset.k !== cov) { cover.dataset.k = cov; cover.innerHTML = cov ? `<div class="v2-card"><i>آماده باش !</i>${cov}</div>` : ''; cover.style.display = cov ? 'grid' : 'none'; }
   if (R.pend && now >= R.pend + 200 && (dgAct.seq !== R.seq || Date.now() - dgAct.at > 1500)) { dgAct = { seq: R.seq, at: Date.now() }; dgPoll(); }
   if (R.mode === 'score' && !dgDrawer) {
     if (R.phase === 'play' && !dgBcUsed && Date.now() - dgPullAt > 900) dgPullStrokes();
@@ -39103,6 +39034,68 @@ html[data-theme="light"] .pc-pro-foot{
   background:#ffffff!important;color:#1d4ed8!important;border-radius:999px!important;
   padding:8px 16px!important;font-weight:900!important;border:0!important;
 }
+</style>
+<style id="dg-v2">
+html body #qz.qz-arena:has(.dgx.v2){background:linear-gradient(rgba(10,8,30,.12),rgba(10,8,30,.34)),repeating-linear-gradient(48deg,rgba(0,0,0,.16) 0 2px,transparent 2px 7px),repeating-linear-gradient(48deg,#3b2a7a 0 58px,#0f6f7c 58px 112px,#7a2d63 112px 160px,#245a9c 160px 222px,#4d3f8f 222px 270px,#14586a 270px 330px)!important}
+html body #qz.qz-arena:has(.dgx.v2) .shop-head{display:none}
+html body #qz.qz-arena:has(.dgx.v2) .qz-in{padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))!important}
+html body #qz .dgx.v2 .dgx-bar{height:46px;border:3px solid #3fe0d0!important;background:rgba(6,30,44,.75)!important;box-shadow:0 5px 14px rgba(0,0,0,.4)!important}
+html body #qz .dgx.v2 .dgx-bar i{background:linear-gradient(#4ee6d2,#22c3b4)}
+html body #qz .dgx.v2 .dgx-bar i.low{background:linear-gradient(#ff9d7a,#e8504c)}
+html body #qz .dgx.v2 .dgx-bar b{font-size:1.4rem}
+html body #qz .dgx.v2 .dgx-t{width:34px;height:34px;border:0!important;background:rgba(0,40,50,.6)!important;font-size:.95rem}
+html body #qz .dgx.v2 .dgx-pl{gap:12px 8px;margin:8px 0}
+html body #qz .dgx.v2 .dgx-c{min-height:66px;padding:5px 7px;border-radius:18px;background:rgba(12,8,32,.62)!important;border:0!important;box-shadow:none!important}
+html body #qz .dgx.v2 .dgx-c.ok{background:rgba(20,150,120,.92)!important}
+html body #qz .dgx.v2 .dgx-c.bad,html body #qz .dgx.v2 .dgx-c.lk{background:rgba(196,66,80,.9)!important}
+html body #qz .dgx.v2 .dgx-c.me{box-shadow:0 0 0 2px #7ff5e8!important}
+html body #qz .dgx.v2 .dgx-c .qz-av{width:48px;height:48px;border:3px solid #8f9bc4}
+html body #qz .dgx.v2 .dgx-c.drw .qz-av{border-color:#3fe0d0}
+html body #qz .dgx.v2 .dgx-c .mid{gap:3px}
+html body #qz .dgx.v2 .dgx-c .nm{align-self:stretch;text-align:center;background:linear-gradient(#6d78a8,#565f8c);color:#fff;border-radius:12px;font-size:.88rem;box-shadow:inset 0 2px 4px rgba(0,0,0,.3)}
+html body #qz .dgx.v2 .dgx-c.drw .nm{background:linear-gradient(#2fd3c2,#169e95)}
+html body #qz .dgx.v2 .dgx-c .rl,html body #qz .dgx.v2 .dgx-c .sc{color:#ffd86b!important}
+html body #qz .dgx.v2 .dgx-c .rl{font-size:.75rem}
+html body #qz .dgx.v2 .dgx-fw .dgx-frame{width:min(100cqw,100cqh)!important;padding:0!important;margin:0!important;background:none!important;box-shadow:none!important;border-radius:26px}
+html body #qz .dgx.v2 .dgx-fw .dgx-frame::before,html body #qz .dgx.v2 .dgx-tray{display:none}
+html body #qz .dgx.v2 .dgx-fw .dgx-frame .dgx-board{border:3px solid #cfd6ee!important;border-radius:26px;max-width:100%!important;box-shadow:inset 0 0 60px rgba(0,0,0,.55),0 8px 22px rgba(0,0,0,.45)}
+html body #qz .dgx.v2 .dgx-fw .dgx-frame .dgx-board:not([class*=" b-"]){background:radial-gradient(120% 95% at 35% 20%,#1f4f66 0%,#163a52 50%,#0f273c 100%)}
+html body #qz .dgx.v2 .dg-cover{background:rgba(5,14,24,.6)}
+html body #qz .dgx.v2 .v2-card{position:relative;width:min(88%,340px);margin:auto;padding:30px 14px 16px;border-radius:30px;background:#fff;border:3px solid #cfd6ee;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+html body #qz .dgx.v2 .v2-card>i{position:absolute;top:-20px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-weight:900;color:#fff;background:#0fa89b;border:5px solid #fff;border-radius:999px;padding:3px 22px}
+html body #qz .dgx.v2 .v2-card small{color:#475070;font-size:.95rem}
+html body #qz .dgx.v2 .v2-card b{color:#1d2440;font-size:1.6rem;line-height:1.7}
+html body #qz .dgx.v2 .v2-card em{color:#2b3354;background:#eef0f8;border-radius:20px;padding:0 20px;font-size:2.8rem;box-shadow:inset 0 2px 8px rgba(0,0,0,.12)}
+html body #qz .dgx.v2 .dgx-opts{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px!important;margin:10px auto 0;max-width:480px}
+html body #qz .dgx.v2 .dgx-op{width:auto!important;min-height:40px!important;padding:6px 16px!important;border-radius:999px!important;font-size:.95rem!important;background:rgba(38,32,96,.82)!important;border:2.5px solid #6fe7db!important;box-shadow:0 3px 8px rgba(0,0,0,.35)!important}
+html body #qz .dgx.v2 .dgx-op.ok{background:#14976f!important;border-color:#8dffcf!important}
+html body #qz .dgx.v2 .dgx-op.bad{background:#b23c4c!important;border-color:#ff9aa6!important}
+html body #qz .dgx.v2 .dgx-op.pend{border-color:#ffd86b!important}
+html body #qz .dgx.v2 .dgx-note{background:rgba(12,8,32,.7)!important;border:0!important}
+html body #qz .dgx.v2 .dgx-note.ok{background:#14976f!important}
+html body #qz .dgx.v2 .dgx-note.bad{background:#b23c4c!important}
+html body #qz .dgx.v2 .dgx-tools{margin-top:8px;padding:8px;border-radius:20px;border:2.5px solid #2f8fb0;background:rgba(8,20,36,.66)}
+html body #qz .dgx.v2 .dgx-chs{grid-template-columns:repeat(6,1fr);gap:8px 4px;justify-items:center}
+html body #qz .dgx.v2 .dgx-ch i,html body #qz .dgx.v2 .dgx-ch.er i{width:36px;height:36px;margin:0;border-radius:50%;background:var(--c,#d6d2ea);border:3px solid rgba(255,255,255,.25)}
+html body #qz .dgx.v2 .dgx-ch.on i{transform:scale(1.14);outline:3px solid #fff;outline-offset:1px}
+html body #qz .dgx.v2 .dgx-acts{direction:ltr;justify-content:flex-start!important;gap:10px!important;margin:auto 0 0!important;padding-top:8px}
+html body #qz .dgx.v2 .dgx-acts button{width:46px;height:46px;min-height:46px;padding:0!important;border-radius:16px!important;font-size:1.25rem!important;border:2px solid rgba(255,255,255,.35)!important;background:#1fb5a8!important;box-shadow:0 4px 0 rgba(0,0,0,.35)!important}
+html body #qz .dgx.v2 .dgx-acts button:nth-child(2){background:#8b6cf0!important}
+html body #qz .dgx.v2 .dgx-acts button:nth-child(3){background:#4f7fe0!important}
+html body #qz .dgx.v2 .dgx-acts button:nth-child(4){background:#e0607e!important}
+html body #qz .dgres .dgres-c{background:#fff!important;border:4px solid #cfd6ee!important;border-radius:28px!important;color:#1d2440!important}
+html body #qz .dgres .dgres-h{background:repeating-linear-gradient(45deg,#0f8f86 0 14px,#13a89c 14px 28px)!important;color:#fff!important;border-radius:18px!important;padding:12px!important}
+html body #qz .dgres .dgres-s{color:#5b6488!important}
+html body #qz .dgres .dgres-r{background:#f5f6fc!important;border:1.5px dashed #c5cbe4!important;border-radius:18px!important;color:#1d2440!important}
+html body #qz .dgres .dgres-r.me{background:#dcfaf6!important;border-color:#22c3b4!important}
+html body #qz .dgres .dgres-r .nmc{color:#fff!important;background:#5f6996;border-radius:10px;padding:2px 10px}
+html body #qz .dgres .dgres-r .gain{background:#4f7fe0!important;color:#fff!important;border-radius:999px;padding:3px 10px}
+html body #qz .dgres .dgres-r .st{border-radius:999px;padding:2px 9px;color:#fff!important}
+html body #qz .dgres .dgres-r .st em{color:#fff!important;margin-inline-start:5px}
+html body #qz .dgres .dgres-r .st.ok{background:#1f9d6b!important}
+html body #qz .dgres .dgres-r .st.bad{background:#e0606c!important}
+html body #qz .dgres .dgres-r .st.no{background:#8a92b4!important}
+html body #qz .dgres .dgres-b{background:#1f4a63!important;color:#fff!important;border-radius:999px!important}
 </style>
 </body>
 </html>
