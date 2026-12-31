@@ -7779,6 +7779,21 @@ function listenMyKeepsakes() {
     } catch (_) {}
   }, () => {});
 }
+let _ksSelEmoji = '💌', _ksPrxPack = '';
+function ksEmojiHtml(em, cls = 'ks-prx-emo') {
+  const p = typeof prxParse === 'function' ? prxParse(em) : null;
+  if (p && typeof prxHtml === 'function') return prxHtml(p.pack, p.id, cls);
+  return esc(em || '💌');
+}
+function ksPrxGridHtml(packId, selEm) {
+  const p = typeof prxPack === 'function' ? prxPack(packId) : null;
+  if (!p) return '';
+  const nums = typeof prxNums === 'function' ? prxNums(p) : Array.from({ length: p.count }, (_, i) => String(i + 1).padStart(3, '0'));
+  return nums.map(n => {
+    const key = prxKey(p.id, n);
+    return `<button type="button" class="ks-em-pick is-prx${selEm === key ? ' on' : ''}" data-ksem="${esc(key)}" title="${esc(p.title)} #${fa(+n)}">${prxHtml(p.id, n, 'ks-prx-emo')}</button>`;
+  }).join('');
+}
 function ksItemsHtml(uid) {
   const u = users[uid] || (me && me.uid === uid ? me : {});
   const self = !!(me && me.uid === uid);
@@ -7798,7 +7813,7 @@ function ksItemsHtml(uid) {
         return `<div class="ks-item is-pend">
           <div class="ks-it-top">
             <button type="button" class="ks-who" data-ksp="${esc(k.fromUid || '')}">
-              <span class="ks-em">${esc(k.emoji || '💌')}</span>
+              <span class="ks-em">${ksEmojiHtml(k.emoji || '💌')}</span>
               <b>${wName}</b>
               ${wHandle ? `<small dir="ltr">@${wHandle}</small>` : ''}
             </button>
@@ -7816,11 +7831,30 @@ function ksItemsHtml(uid) {
 
   let formHtml = '';
   if (!self && me) {
+    const selEm = _ksSelEmoji || '💌';
+    const ownedPacks = (typeof PRX_PACKS !== 'undefined' && typeof prxHas === 'function')
+      ? PRX_PACKS.filter(p => prxHas(p.id))
+      : [];
+    const activePk = ownedPacks.find(p => p.id === _ksPrxPack) || ownedPacks[0] || null;
+    if (activePk) _ksPrxPack = activePk.id;
+    const prxSection = activePk
+      ? `<div class="ks-prx-box">
+          <div class="ks-prx-hd">
+            <span>✨ ایموجی‌های متحرک من</span>
+            <div class="ks-prx-tabs">${ownedPacks.map(p => `<button type="button" class="ks-prx-tab${p.id === activePk.id ? ' on' : ''}" data-ksprxpk="${esc(p.id)}">${p.emoji} ${esc(p.title)}</button>`).join('')}</div>
+          </div>
+          <div class="ks-prx-grid" id="ksPrxGrid">${ksPrxGridHtml(activePk.id, selEm)}</div>
+        </div>`
+      : `<div class="ks-prx-hint"><span>✨ با خرید پک ایموجی متحرک می‌تونی یادگاری متحرک ثبت کنی</span><button type="button" class="ks-shop-mini" id="ksGoShop">🛒 فروشگاه</button></div>`;
     formHtml = `<div class="ks-compose">
-      <div class="ks-em-row" id="ksEmRow">${KS_EMOJIS.map((em, idx) => `<button type="button" class="ks-em-pick${idx === 0 ? ' on' : ''}" data-ksem="${em}">${em}</button>`).join('')}</div>
+      <div class="ks-em-row" id="ksEmRow">${KS_EMOJIS.map(em => `<button type="button" class="ks-em-pick${selEm === em ? ' on' : ''}" data-ksem="${em}">${em}</button>`).join('')}</div>
+      ${prxSection}
       <div class="ks-in-row">
         <textarea id="ksInput" rows="2" maxlength="160" placeholder="یه یادگاری قشنگ برای ${esc(u.name || 'دوستت')} بنویس…"></textarea>
-        <button type="button" class="ks-send" id="ksSendBtn">💌 ثبت یادگاری</button>
+        <div class="ks-send-bar">
+          <span class="ks-sel-wrap">ایموجی: <span class="ks-sel-prev" id="ksSelPrev">${ksEmojiHtml(selEm)}</span></span>
+          <button type="button" class="ks-send" id="ksSendBtn">💌 ثبت یادگاری</button>
+        </div>
       </div>
       <div class="ks-note">با نام، @آیدی و تاریخ امروز پس از تایید صاحب اکانت ثبت می‌شود</div>
     </div>`;
@@ -7846,7 +7880,7 @@ function ksItemsHtml(uid) {
               </span>
             </button>
             <div class="ks-it-right">
-              <span class="ks-em-pill" title="ایموجی یادگاری">${esc(k.emoji || '💌')}</span>
+              <span class="ks-em-pill" title="ایموجی یادگاری">${ksEmojiHtml(k.emoji || '💌')}</span>
               <span class="ks-dt">📅 ${dt}</span>
               ${self ? `<button type="button" class="ks-del" data-ksdel="${esc(k.id)}" aria-label="حذف یادگاری" title="حذف یادگاری">🗑</button>` : ''}
             </div>
@@ -7866,9 +7900,12 @@ function ksItemsHtml(uid) {
 }
 function ksPaintCard(uid) {
   const card = $('pfKeepsakesCard'); if (!card) return;
+  const keepText = $('ksInput')?.value || '';
   card.dataset.uid = uid;
   card.innerHTML = ksItemsHtml(uid);
+  if (keepText && $('ksInput')) $('ksInput').value = keepText;
   ksBindCard(uid);
+  setTimeout(() => { try { prxSync(card); } catch (_) {} }, 40);
 }
 async function ksLoadForUser(uid) {
   try {
@@ -7982,14 +8019,35 @@ async function ksDeleteApproved(id) {
 }
 function ksBindCard(uid) {
   const card = $('pfKeepsakesCard'); if (!card) return;
-  card.querySelectorAll('[data-ksem]').forEach(b => b.onclick = () => {
-    card.querySelectorAll('[data-ksem]').forEach(x => x.classList.toggle('on', x === b));
+  const wireEmojiBtns = () => {
+    card.querySelectorAll('[data-ksem]').forEach(b => b.onclick = () => {
+      _ksSelEmoji = b.dataset.ksem || '💌';
+      card.querySelectorAll('[data-ksem]').forEach(x => x.classList.toggle('on', x.dataset.ksem === _ksSelEmoji));
+      const pv = $('ksSelPrev');
+      if (pv) {
+        pv.innerHTML = ksEmojiHtml(_ksSelEmoji);
+        setTimeout(() => { try { prxSync(pv); } catch (_) {} }, 25);
+      }
+    });
+  };
+  wireEmojiBtns();
+  card.querySelectorAll('[data-ksprxpk]').forEach(tb => tb.onclick = () => {
+    _ksPrxPack = tb.dataset.ksprxpk || '';
+    card.querySelectorAll('[data-ksprxpk]').forEach(x => x.classList.toggle('on', x === tb));
+    const g = $('ksPrxGrid');
+    if (g) {
+      g.innerHTML = ksPrxGridHtml(_ksPrxPack, _ksSelEmoji);
+      wireEmojiBtns();
+      setTimeout(() => { try { prxSync(g); } catch (_) {} }, 25);
+    }
   });
+  const goShop = $('ksGoShop');
+  if (goShop) goShop.onclick = () => { closeModal(); try { shopTab = 'prx'; } catch (_) {} $('btnShop')?.click(); };
   const sendBtn = $('ksSendBtn');
   if (sendBtn) {
     sendBtn.onclick = async () => {
       const inp = $('ksInput');
-      const em = card.querySelector('[data-ksem].on')?.dataset.ksem || '💌';
+      const em = card.querySelector('[data-ksem].on')?.dataset.ksem || _ksSelEmoji || '💌';
       const val = inp ? inp.value : '';
       sendBtn.disabled = true;
       try {
@@ -8009,6 +8067,7 @@ function ksBindCard(uid) {
     const target = b.dataset.ksp;
     if (target) showProfile(target);
   });
+  setTimeout(() => { try { prxSync(card); } catch (_) {} }, 40);
 }
 const MEM_PRICES = { premium: 10000, premiox: 20000 };
 function memShopHtml() {
@@ -10404,7 +10463,7 @@ function renderList() {
         return `<div class="row rc ntf-card ntf-new ks-ntf-row">
           <div class="avw" data-ksp="${esc(k.fromUid || '')}" style="cursor:pointer"><div class="av">${avB}</div></div>
           <div class="nm">
-            <b data-ksp="${esc(k.fromUid || '')}" style="cursor:pointer">${esc(k.emoji || '💌')} ${wName} ${wHandle ? `<span class="ntf-ktag" dir="ltr">@${wHandle}</span>` : ''}</b>
+            <b data-ksp="${esc(k.fromUid || '')}" style="cursor:pointer"><span class="ks-ntf-em">${ksEmojiHtml(k.emoji || '💌')}</span> ${wName} ${wHandle ? `<span class="ntf-ktag" dir="ltr">@${wHandle}</span>` : ''}</b>
             <small>${esc(k.text || '')}</small>
             <div class="ks-ntf-acts">
               <span class="ks-ntf-dt">📅 ${dt}</span>
@@ -10718,10 +10777,10 @@ function showPublicInfo() {
 function openRoomEmoPicker() {
   if (!isAdmin() || room !== 'public') return;
   let h = '<h3>✨ ایموجی کنار اسم چت روم</h3><p style="color:var(--mut);font-size:.82rem;margin-bottom:8px">فقط سازنده می‌تواند این را عوض کند.</p><div class="tgd-grid" style="max-height:34vh;overflow:auto">' + TG_EMOJI.map(e => '<button type="button" data-re="' + e + '">' + e + '</button>').join('') + '</div>';
-  ['emoji5', 'emoji6', 'emogi7'].forEach(pid => {
+  ['emoji5', 'emoji6', 'emoji7'].forEach(pid => {
     const p = prxPack(pid); if (!p) return;
     h += '<div class="prx-sec" style="margin:10px 0 4px">' + p.emoji + ' ' + esc(p.title) + '</div><div class="prx-grid prem" style="max-height:26vh;overflow:auto">';
-    for (let i = 1; i <= p.count; i++) { const n = String(i).padStart(3, '0'); h += '<button type="button" class="prx-pick" data-re="' + prxKey(pid, n) + '">' + prxHtml(pid, n, 'prx-sm') + '</button>'; }
+    prxNums(p).forEach(n => { h += '<button type="button" class="prx-pick" data-re="' + prxKey(pid, n) + '">' + prxHtml(pid, n, 'prx-sm') + '</button>'; });
     h += '</div>';
   });
   h += '<div class="acts2"><button class="btn ghost" id="reDel">حذف ایموجی</button><button class="btn ghost" id="mClose">بستن</button></div>';
@@ -11423,7 +11482,7 @@ function openBadgeEmoEditor(selId, back) {
   let h = '<h3>' + esc(bdgName(b)) + ' — ایموجی و نام</h3><div style="display:flex;gap:6px;margin-bottom:8px"><input id="beName" value="' + esc(bdgName(b)) + '" placeholder="نام نشان" maxlength="24" style="flex:1"><button type="button" class="btn" id="beNameSave">ذخیره نام</button></div><div style="max-height:52vh;overflow:auto">';
   PRX_PACKS.forEach(p => {
     h += '<div class="prx-sec" style="margin:10px 0 4px">' + (p.emoji || '') + ' ' + esc(p.title) + '</div><div class="prx-grid prem">';
-    for (let i = 1; i <= p.count; i++) { const n = String(i).padStart(3, '0'); h += '<button type="button" class="prx-pick" data-bp="' + p.id + ':' + n + '">' + prxHtml(p.id, n, 'prx-sm') + '</button>'; }
+    prxNums(p).forEach(n => { h += '<button type="button" class="prx-pick" data-bp="' + p.id + ':' + n + '">' + prxHtml(p.id, n, 'prx-sm') + '</button>'; });
     h += '</div>';
   });
   h += '</div><div class="acts2"><button class="btn ghost" id="beDel">پیش‌فرض</button><button class="btn ghost" id="mClose">برگشت</button></div>';
@@ -20926,8 +20985,18 @@ const PRX_PACKS = [
   { id:'emoji4', title:'پک ایموجی ۴', base:'https://cdn.jsdelivr.net/gh/mhmdzymy658-crypto/prochat-test1@main/emoji4/', count:36, price:15000, emoji:'🔥' },
   { id:'emoji5', title:'پک ایموجی ۵', base:'https://cdn.jsdelivr.net/gh/mhmdzymy658-crypto/prochat-test1@main/emoji5/', count:36, price:16000, emoji:'🌟' },
   { id:'emoji6', title:'پک ایموجی ۶', base:'https://cdn.jsdelivr.net/gh/mhmdzymy658-crypto/prochat-test1@main/emoji6/', count:151, price:18000, emoji:'💫' },
-  { id:'emogi7', title:'پک ایموجی ۷', base:'https://cdn.jsdelivr.net/gh/mhmdzymy658-crypto/prochat-test1@main/emogi7/', count:156, price:19000, emoji:'🎭' }
+  { id:'emoji7', title:'پک ایموجی ۷', base:'https://cdn.jsdelivr.net/gh/mhmdzymy658-crypto/chatrom1@main/emoji7/', count:156, skip:[21,33,91], price:19000, emoji:'🎭' }
 ];
+const prxNums = p => {
+  if (!p) return [];
+  const sk = Array.isArray(p.skip) ? new Set(p.skip.map(Number)) : null;
+  const out = [];
+  for (let i = 1; i <= (p.count || 0); i++) {
+    if (sk && sk.has(i)) continue;
+    out.push(String(i).padStart(3, '0'));
+  }
+  return out;
+};
 /* تشخیص خودکار تعداد فایل‌های پک (۰۰۱.tgs, ۰۰۲.tgs, ...) */
 async function prxProbe(p){
   if(!p||!p.auto||p._probed) return; p._probed=true;
@@ -20943,19 +21012,21 @@ async function prxProbe(p){
 }
 setTimeout(()=>{ try{PRX_PACKS.forEach(prxProbe);}catch(_){} },1200);
 const PRX_RING_MAX = 10;
-const prxOwnedSet = () => new Set([...(me?.premiumEmojiPacks||[])].map(String));
-const prxHas = id => !!(typeof isAdmin==='function' && isAdmin()) || prxOwnedSet().has(String(id));
-const prxPack = id => PRX_PACKS.find(p => p.id === id);
+const prxNormId = id => (id === 'emogi7' ? 'emoji7' : String(id || ''));
+const prxOwnedSet = () => new Set([...(me?.premiumEmojiPacks||[])].map(prxNormId));
+const prxHas = id => !!(typeof isAdmin==='function' && isAdmin()) || prxOwnedSet().has(prxNormId(id));
+const prxPack = id => PRX_PACKS.find(p => p.id === prxNormId(id));
 const prxUrl = (packId, num) => {
   const p = prxPack(packId); if (!p) return '';
   const n = String(num).replace(/\D/g,'').padStart(3,'0');
   if (+n < 1 || +n > p.count) return '';
+  if (Array.isArray(p.skip) && p.skip.includes(+n)) return '';
   return p.base + n + '.tgs';
 };
-const prxKey = (packId, num) => 'prx:'+packId+':'+String(num).replace(/\D/g,'').padStart(3,'0');
+const prxKey = (packId, num) => 'prx:'+prxNormId(packId)+':'+String(num).replace(/\D/g,'').padStart(3,'0');
 const prxParse = key => {
   const m = String(key||'').match(/^prx:([^:]+):(\d+)$/);
-  return m ? { pack:m[1], id:m[2].padStart(3,'0') } : null;
+  return m ? { pack:prxNormId(m[1]), id:m[2].padStart(3,'0') } : null;
 };
 function prxHtml(packId, num, cls) {
   const n = String(num).replace(/\D/g,'').padStart(3,'0');
@@ -20992,7 +21063,7 @@ function prxSync(root) {
         if (typeof __stkAnims !== 'undefined' && __stkAnims.has(el)) { try { __stkAnims.get(el).play(); } catch (_) {} }
         return;
       }
-      if (!el.closest('.pi-list') && !el.closest('#shopGrid') && (el.classList.contains('prx-name') || el.classList.contains('prx-ring-tgs') || el.classList.contains('prx-chip-tgs') || el.classList.contains('prx-tick-tgs'))) {
+      if (!el.closest('.pi-list') && !el.closest('#shopGrid') && (el.classList.contains('prx-name') || el.classList.contains('prx-ring-tgs') || el.classList.contains('prx-chip-tgs') || el.classList.contains('prx-tick-tgs') || el.classList.contains('ks-prx-emo'))) {
         prxPlay(el, el.dataset.prxPack, el.dataset.prxId); return;
       }
       if (!__prxIO) {
@@ -21068,21 +21139,21 @@ function prxShopHtml() {
   const exp = window._prxExp || {};
   PRX_PACKS.forEach(p => {
     const own = prxHas(p.id);
+    const nums = prxNums(p);
     const showAll = !!exp[p.id];
-    const showN = showAll ? p.count : Math.min(12, p.count);
+    const listNums = showAll ? nums : nums.slice(0, 12);
     h += '<div class="prx-shop-pack '+(own?'own':'')+'" style="grid-column:1/-1">';
     h += '<div class="prx-pack-hd">';
-    h += '<div class="prx-pack-meta"><span class="prx-pack-ico">'+prxHtml(p.id, '001', 'prx-sm')+'</span><div><b>'+p.emoji+' '+esc(p.title)+'</b><small>'+fa(p.count)+' ایموجی متحرک</small></div></div>';
+    h += '<div class="prx-pack-meta"><span class="prx-pack-ico">'+prxHtml(p.id, '001', 'prx-sm')+'</span><div><b>'+p.emoji+' '+esc(p.title)+'</b><small>'+fa(nums.length)+' ایموجی متحرک</small></div></div>';
     h += own ? '<span class="prx-own-pill">✓ خریداری شده</span>'
       : '<button type="button" class="price '+(coinsOf(me)<p.price?'poor':'')+'" data-prxpack="'+p.id+'">💎 '+fa(p.price)+' · خرید</button>';
     h += '</div>';
     h += '<div class="prx-shop-grid">';
-    for (let i=1;i<=showN;i++) {
-      const n=String(i).padStart(3,'0');
-      h += '<button type="button" class="prx-cell" data-prx-cell="'+p.id+':'+n+'" title="'+esc(p.title)+' #'+fa(i)+'">'+prxHtml(p.id, n, 'prx-sm')+'</button>';
-    }
-    if (p.count > 12) {
-      h += '<button type="button" class="prx-cell prx-more-cell" data-prx-more="'+p.id+'">'+(showAll ? 'بستن ▴' : '+'+fa(p.count-12)+'<small>نمایش همه</small>')+'</button>';
+    listNums.forEach(n => {
+      h += '<button type="button" class="prx-cell" data-prx-cell="'+p.id+':'+n+'" title="'+esc(p.title)+' #'+fa(+n)+'">'+prxHtml(p.id, n, 'prx-sm')+'</button>';
+    });
+    if (nums.length > 12) {
+      h += '<button type="button" class="prx-cell prx-more-cell" data-prx-more="'+p.id+'">'+(showAll ? 'بستن ▴' : '+'+fa(nums.length-12)+'<small>نمایش همه</small>')+'</button>';
     }
     h += '</div>';
     if (own) {
@@ -21134,10 +21205,9 @@ function prxEquipPicker(mode, packId) {
   const p = prxPack(packId); if (!p || !prxHas(packId)) return toast('اول پک را بخر');
   if (mode==='ring' && prxRingList(me).length >= prxRingCap(me)) return toast('ظرفیت دور پروفایل (کارت + ایموجی) ۱۰ تاست و پر شده');
   let grid='';
-  for (let i=1;i<=Math.min(p.count,300);i++) {
-    const n=String(i).padStart(3,'0');
+  prxNums(p).slice(0, 300).forEach(n => {
     grid += '<button type="button" data-prx-pick="'+p.id+':'+n+'" class="prx-pick">'+prxHtml(p.id,n,'prx-sm')+'</button>';
-  }
+  });
   const title = mode==='name' ? 'کنار اسم (فقط ۱)' : ('افزودن به حلقه · الان '+fa(prxCardCount(me)+prxRingList(me).length)+'/۱۰ (کارت+ایموجی)');
   openModal('<h3>'+title+' — '+esc(p.title)+'</h3><div class="rpick prx-picker"><div class="prx-grid prem">'+grid+'</div></div><div class="acts2"><button class="btn ghost" id="prxEqX">بستن</button></div>');
   const card=$('modalCard');
@@ -21194,8 +21264,8 @@ function prxPickerHtml() {
   if(!owned.length){ h+='<div class="prx-sec prx-hint">از فروشگاه پک بخر ✨</div>'; return h; }
   owned.forEach(p=>{
     h+='<div class="prx-sec">'+p.emoji+' '+esc(p.title)+'</div><div class="prx-grid prem">';
-    for(let i=1;i<=p.count;i++){ const n=String(i).padStart(3,'0');
-      h+='<button type="button" class="prx-pick" data-e="'+prxKey(p.id,n)+'">'+prxHtml(p.id,n,'prx-sm')+'</button>'; }
+    prxNums(p).forEach(n=>{
+      h+='<button type="button" class="prx-pick" data-e="'+prxKey(p.id,n)+'">'+prxHtml(p.id,n,'prx-sm')+'</button>'; });
     h+='</div>';
   });
   return h;
@@ -21229,7 +21299,7 @@ let __stkLibs = null;
 const __stkCache = new Map(); // url -> animationData
 const __stkAnims = new Map();
 let __stkIO = null, __stkGridIO = null;
-const STK_MAX_LIVE = 48;
+const STK_MAX_LIVE = 72;
 
 async function stkEnsureLibs() {
   if (__stkLibs) return __stkLibs;
@@ -21599,14 +21669,14 @@ function tgDockFill() {
 
     bodyHtml += PRX_PACKS.map(p => {
       const own = prxHas(p.id);
+      const nums = prxNums(p);
       let cells = '';
-      for (let i = 1; i <= p.count; i++) {
-        const n = String(i).padStart(3, '0');
-        cells += `<button type="button" class="prx-pick tgd-prx-btn${own ? '' : ' locked'}" data-prxsend="${esc(p.id)}:${n}" title="${esc(p.title)} #${fa(i)}">${prxHtml(p.id, n, 'prx-sm')}</button>`;
-      }
+      nums.forEach(n => {
+        cells += `<button type="button" class="prx-pick tgd-prx-btn${own ? '' : ' locked'}" data-prxsend="${esc(p.id)}:${n}" title="${esc(p.title)} #${fa(+n)}">${prxHtml(p.id, n, 'prx-sm')}</button>`;
+      });
       return `<div class="tgd-sec${own ? '' : ' is-locked'}" data-secid="${esc(p.id)}">
         <div class="tgd-sec-hd">
-          <b>${p.emoji} ${esc(p.title)} <small>(${fa(p.count)})</small></b>
+          <b>${p.emoji} ${esc(p.title)} <small>(${fa(nums.length)})</small></b>
           ${own ? '<span class="tgd-own-pill">✓ باز</span>' : `<button type="button" class="tgd-unlock-btn" data-prxbuy="${esc(p.id)}">🔒 باز کردن · 💎 ${fa(p.price)}</button>`}
         </div>
         <div class="tgd-prx-grid">${cells}</div>
@@ -41896,6 +41966,45 @@ html[data-theme="light"] .ks-btn.no{color:#b91c1c;background:rgba(239,68,68,.12)
 .ks-empty{margin:4px 0;font-size:.77rem;color:var(--mut);text-align:center}
 html body .pf-v2.pf-card.has-ptheme:not(.pth-light) .ks-msg,
 html body .pf-v2.pf-card.has-ptheme:not(.pth-light) .ks-who-txt b{color:#ffffff!important}
+.ks-prx-box{
+  display:flex;flex-direction:column;gap:6px;padding:7px 8px;border-radius:14px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);
+}
+html[data-theme="light"] .pf-v2.pf-card:not(.has-ptheme) .ks-prx-box{
+  background:#ffffff;border-color:#e2e8f0;
+}
+.ks-prx-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.ks-prx-hd>span{font-size:.7rem;font-weight:800;opacity:.85}
+.ks-prx-tabs{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.ks-prx-tabs::-webkit-scrollbar{display:none}
+.ks-prx-tab{
+  flex:none;border:0;border-radius:999px;padding:3px 9px;font-size:.66rem;font-weight:800;cursor:pointer;
+  background:rgba(255,255,255,.08);color:inherit;
+}
+.ks-prx-tab.on{background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff}
+html[data-theme="light"] .pf-v2.pf-card:not(.has-ptheme) .ks-prx-tab:not(.on){background:#f1f5f9;color:#334155}
+.ks-prx-grid{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:5px;max-height:112px;overflow-y:auto;padding:2px;
+}
+.ks-em-pick.is-prx{width:100%;height:34px;border-radius:11px;padding:3px}
+.ks-prx-emo{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+.ks-em-pill .ks-prx-emo,.ks-em .ks-prx-emo,.ks-sel-prev .ks-prx-emo{width:24px;height:24px}
+.ks-ntf-em .ks-prx-emo{width:20px;height:20px}
+.ks-send-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ks-sel-wrap{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;color:var(--mut)}
+.ks-sel-prev{
+  display:inline-grid;place-items:center;min-width:28px;min-height:28px;padding:2px 6px;border-radius:999px;
+  background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.3);font-size:1rem;
+}
+.ks-prx-hint{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:5px 8px;border-radius:12px;background:rgba(56,189,248,.08);font-size:.69rem;color:var(--mut);
+}
+.ks-shop-mini{
+  border:0;border-radius:999px;padding:3px 10px;font-size:.68rem;font-weight:800;cursor:pointer;
+  background:rgba(56,189,248,.22);color:#7dd3fc;
+}
+html[data-theme="light"] .pf-v2.pf-card:not(.has-ptheme) .ks-shop-mini{color:#1d4ed8;background:#dbeafe}
 </style>
 </body>
 </html>
