@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta name="app-build" content="v2.5.1">
+<meta name="app-build" content="v2.5.2">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#eef2f6">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -1316,7 +1316,7 @@ button.qz-rk:active{transform:scale(.98)}
 .msg.big .bub{background:transparent!important;border-color:transparent!important;backdrop-filter:none}
 .bub .txt{background:rgba(0,0,0,.28);border-radius:14px;padding:6px 12px;font-size:var(--msg-fs,.95rem)}
 html.no-anim *,html.no-anim *::before,html.no-anim *::after{animation:none!important;transition:none!important}
-html.power-save .tk-anim,html.power-save .prx-tgs,html.power-save [data-tgs]{animation:none!important}
+html.power-save .tk-anim{animation:none!important}html.power-save #shop .prx-tgs,html.power-save #shop [data-tgs]{animation:none!important}/* افکت چت‌روم برای مشترکین همیشه فعال */html.power-save #msgs .prx-tgs,html.power-save #msgs [data-tgs],html.power-save #msgs .av[class*="h-"]::before,html.power-save #msgs .av[class*="h-"]::after,html.power-save #msgs .bub.has-bfx{animation-play-state:running!important}
 .msg.big .txt{background:transparent;padding:0}
 [data-theme=light] .msg .bub{background:rgba(255,255,255,.88)}
 [data-theme=light] .bub .txt{background:rgba(0,0,0,.05)}
@@ -4423,18 +4423,21 @@ html body #splash.hidden{display:none!important}
       <div class="hd-mid"><div class="hd-name" id="meName"></div><div class="lvlp" id="meLvl"></div><div class="xp"><i id="meXp"></i><span id="meXpT">۰/۱۰۰</span></div></div>
       <button class="crest hidden" id="meClan" aria-label="اتحاد من"></button>
     </div>
-    <button class="tg-search" id="tgSearch" type="button"><span><i class="pc-ico-ph" data-ico="search" data-alt="🔍">🔍</i></span>جستجو</button>
+    <!-- چهار کپسول بالای صفحه -->
+    <div class="tabs2 pc-caps pc-caps-top" id="subTabs">
+      <button data-st="rooms" class="on" type="button"><i class="pc-ico-ph" data-ico="room" data-alt="💬">💬</i><span>چت روم</span></button>
+      <button data-st="dms" type="button"><i class="pc-ico-ph" data-ico="dm" data-alt="👤">👤</i><span>پیوی</span></button>
+      <button data-st="channels" type="button"><i class="pc-ico-ph" data-ico="channels" data-alt="📢">📢</i><span>کانال‌ها</span></button>
+      <button data-st="clans" type="button"><i class="pc-ico-ph" data-ico="clan" data-alt="🏰">🏰</i><span>کلن</span></button>
+      <button class="icon pc-filt" id="btnFilter" aria-label="فقط خوانده‌نشده‌ها" title="فقط خوانده‌نشده‌ها" type="button"><i class="pc-ico-ph" data-ico="filter" data-alt="☷">☷</i></button>
+    </div>
     <div id="hub"></div>
     <div id="lsHead"><button class="icon" id="lsBack" aria-label="بازگشت">➜</button><b id="lsTtl">پیام‌ها</b><button class="icon" id="lsFilt" aria-label="فقط خوانده‌نشده‌ها"><i class="pc-ico-ph" data-ico="filter" data-alt="☷">☷</i></button></div>
     <div id="sideScroll">
       <div id="homeTop"><div id="storyBar"></div></div>
-      <div class="searchbox hidden" id="searchW"><input id="userSearch" placeholder="جستجوی گفتگو یا کاربر"></div>
-      <div class="tabs2" id="subTabs">
-        <button data-st="rooms" class="on"><i class="pc-ico-ph" data-ico="room" data-alt="💬">💬</i> چت رومها</button>
-        <button data-st="dms"><i class="pc-ico-ph" data-ico="dm" data-alt="👤">👤</i> پیوی شخصی</button>
-        <button data-st="channels"><i class="pc-ico-ph" data-ico="channels" data-alt="📢">📢</i> کانال‌ها</button>
-        <button class="icon" id="btnFilter" aria-label="فقط خوانده‌نشده‌ها" title="فقط خوانده‌نشده‌ها"><i class="pc-ico-ph" data-ico="filter" data-alt="☷">☷</i></button>
-      </div>
+      <!-- جستجو فقط وقتی تب جستجو باز است -->
+      <button class="tg-search hidden" id="tgSearch" type="button"><span><i class="pc-ico-ph" data-ico="search" data-alt="🔍">🔍</i></span>جستجو</button>
+      <div class="searchbox hidden" id="searchW"><input id="userSearch" placeholder="جستجوی گفتگو یا کاربر" autocomplete="off"></div>
       <div id="list"></div>
     </div>
     <button class="tg-fab" id="tgFab" type="button" aria-label="گروه جدید"><i class="pc-ico-ph" data-ico="compose" data-alt="✎">✎</i></button>
@@ -9529,7 +9532,7 @@ function openMsgMenu(m, box) {
   const type = roomType(room);
   const staffAct = !mine && !m.bot && !m.official && typeof canStaffActOn === 'function' && canStaffActOn(m.uid);
   const tu = m.uid ? users[m.uid] : null;
-  react.innerHTML = ['❤️','👍','👎','🔥','🥰','👏','😂'].map(e => `<button type="button" data-mmq="${e}">${e}</button>`).join('');
+  react.innerHTML = ['❤️','🔥','😂','🥰','👏','👍','😮','😢','🎉','💯','⚡','✨'].map(e => `<button type="button" data-mmq="${e}">${e}</button>`).join('');
   let items = [];
   items.push({ a: 'reply', i: '↩', t: 'پاسخ' });
   if (m.text) items.push({ a: 'copy', i: '⧉', t: 'کپی' });
@@ -10460,7 +10463,11 @@ function renderList() {
   let h = '';
   if (topTab === 'chats' && subTab === 'rooms') {
     try {
-      h += ['public', savedId()].filter(un).map(id => { try { return chatRow(id); } catch (e) { console.warn(e); return ''; } }).join('');
+      // فقط چت‌روم‌ها (بدون پیام‌های ذخیره‌شده)
+      h += ['public'].filter(un).map(id => { try { return chatRow(id); } catch (e) { console.warn(e); return ''; } }).join('');
+      // گروه‌های چت‌روم
+      const roomGroups = srt(groups.filter(un));
+      h += roomGroups.map(id => { try { return chatRow(id); } catch (e) { return ''; } }).join('');
       if (typeof isVipClubMember === 'function' && isVipClubMember(me)) {
         try {
           if (typeof VIP_CLUB_ID !== 'undefined') {
@@ -10469,14 +10476,35 @@ function renderList() {
           }
         } catch (e) { console.warn('vipclub', e); }
       }
+      if (!h) h = '<p class="empty" style="padding:22px">چت‌رومی برای نمایش نیست 💬</p>';
     } catch (e) {
       console.warn('rooms list', e);
       h += '<p class="empty" style="padding:22px">در حال بارگذاری اتاق‌ها…</p>';
     }
-    if (onlyUnread && !groups.some(un) && !['public', savedId()].some(un)) h = '<p class="empty" style="padding:22px">همه‌ی پیام‌ها خوانده شده‌اند ✅</p>';
+    if (onlyUnread && !groups.some(un) && !['public'].some(un)) h = '<p class="empty" style="padding:22px">همه‌ی پیام‌ها خوانده شده‌اند ✅</p>';
   } else if (topTab === 'chats' && subTab === 'channels') {
     try { h += (typeof renderChannelsList === 'function') ? renderChannelsList() : '<p class="empty">کانال‌ها در حال بارگذاری…</p>'; }
     catch (e) { h += '<p class="empty" style="padding:22px">خطا در لیست کانال‌ها</p>'; }
+  } else if (topTab === 'chats' && subTab === 'clans') {
+    // تب کلن / اتحاد
+    try {
+      const cs = (clanList || []).slice();
+      if (cs.length) {
+        h += '<div class="sec">🏰 اتحادها و کلن‌ها</div>' + cs.map(c => { try { return clanRow(c); } catch(e){ return ''; } }).join('');
+      } else {
+        h = '<p class="empty" style="padding:22px 10px">هنوز اتحادی نیست 🏰<br>از جستجو یک کلن پیدا کن یا خودت بساز.</p><button class="btn" data-go="search" style="margin-top:6px">🔍 رفتن به جستجو</button>';
+      }
+    } catch (e) {
+      h = '<p class="empty" style="padding:22px">خطا در لیست کلن‌ها</p>';
+    }
+  } else if (topTab === 'chats' && subTab === 'dms') {
+    // پیوی شخصی + پیام‌های ذخیره‌شده فقط اینجا
+    try {
+      const sav = [savedId()].filter(un);
+      h += sav.map(id => { try { return chatRow(id); } catch(e){ return ''; } }).join('');
+    } catch(e) {}
+    const d = srt(dms.filter(un));
+    h += d.length ? d.map(chatRow).join('') : (h ? '' : `<p class="empty" style="padding:22px 10px">${onlyUnread ? 'همه‌ی پیام‌ها خوانده شده‌اند ✅' : 'هنوز پیوی نداری 👤<br>از «جستجو» یه کاربر پیدا کن و درخواست چت بده.'}</p>${onlyUnread ? '' : '<button class="btn" data-go="search" style="margin-top:6px">🔍 رفتن به جستجو</button>'}`);
   } else if (topTab === 'chats') {
     const d = srt(dms.filter(un));
     h += d.length ? d.map(chatRow).join('') : `<p class="empty" style="padding:22px 10px">${onlyUnread ? 'همه‌ی پیام‌ها خوانده شده‌اند ✅' : 'هنوز پیوی نداری 👤<br>از «جستجو» یه کاربر پیدا کن و درخواست چت بده.'}</p>${onlyUnread ? '' : '<button class="btn" data-go="search" style="margin-top:6px">🔍 رفتن به جستجو</button>'}`;
@@ -29251,7 +29279,7 @@ function openProHub() {
 
 /* پرو چت: دکمه گفتگوها و ساخت اتحاد/کانال */
 $('navDms').addEventListener('click', () => {
-  if (!['rooms', 'dms', 'channels'].includes(subTab)) subTab = 'rooms';
+  if (!['rooms', 'dms', 'channels', 'clans'].includes(subTab)) subTab = 'rooms';
   hubSet(false);
   setTopTab('chats');
 });
@@ -29301,7 +29329,7 @@ $('nav').onclick = e => {
 };
 function lsPaint() {
   $('side').classList.toggle('sr', topTab === 'chats' && subTab === 'rooms');
-  $('lsTtl').textContent = topTab === 'reqs' ? 'اعلان‌ها' : subTab === 'dms' ? 'پیام‌ها' : subTab === 'channels' ? 'کانال‌ها' : 'چت رومها';
+  $('lsTtl').textContent = topTab === 'reqs' ? 'اعلان‌ها' : subTab === 'dms' ? 'پیوی شخصی' : subTab === 'channels' ? 'کانال‌ها' : subTab === 'clans' ? 'کلن‌ها' : 'چت رومها';
   $('lsFilt').classList.toggle('on', onlyUnread); $('lsFilt').classList.toggle('hidden', topTab !== 'chats');
   $('subTabs').classList.toggle('hidden', topTab !== 'chats');
 }
@@ -41963,6 +41991,101 @@ html[data-theme="light"] #main .msg .bub.has-bfx:not(.ub):not(.ub-img):not(.ub-w
   backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.15)!important;
 }
 .msg .bub .acts{z-index:60!important}
+
+
+/* ===== v2.5.2: کپسول‌های چهارتایی + جستجوی بالا + افکت پایدار + واکنش ===== */
+.tabs2.pc-caps.pc-caps-top{
+  display:flex!important;gap:6px!important;align-items:center!important;
+  margin:6px 10px 8px!important;padding:5px!important;
+  border-radius:999px!important;background:rgba(15,10,30,.7)!important;
+  border:1.5px solid rgba(255,255,255,.12)!important;backdrop-filter:blur(14px);
+  overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  position:relative;z-index:6;flex:none
+}
+.tabs2.pc-caps{
+  display:flex!important;gap:6px!important;align-items:center!important;
+  margin:8px 10px 10px!important;padding:5px!important;
+  border-radius:999px!important;background:rgba(15,10,30,.55)!important;
+  border:1.5px solid rgba(255,255,255,.1)!important;backdrop-filter:blur(12px);
+  overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch
+}
+.tabs2.pc-caps::-webkit-scrollbar{display:none}
+.tabs2.pc-caps > button[data-st]{
+  flex:1 1 0;min-width:0;padding:10px 6px!important;border-radius:999px!important;
+  border:0!important;background:transparent!important;color:var(--mut)!important;
+  font-weight:800!important;font-size:.78rem!important;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  transition:transform .15s,background .2s,color .2s,box-shadow .2s
+}
+.tabs2.pc-caps > button[data-st] span{overflow:hidden;text-overflow:ellipsis}
+.tabs2.pc-caps > button[data-st].on{
+  background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,var(--gold-d))!important;
+  color:var(--on)!important;box-shadow:0 4px 16px rgba(var(--glow),.45)!important;
+  transform:translateY(-1px)
+}
+.tabs2.pc-caps > button[data-st]:active{transform:scale(.96)}
+.tabs2.pc-caps .pc-filt{
+  flex:none!important;width:36px;height:36px;border-radius:50%!important;
+  background:rgba(255,255,255,.08)!important;color:var(--gold)!important;border:1px solid rgba(255,255,255,.1)!important
+}
+.tabs2.pc-caps .pc-filt.on{background:var(--me)!important;border-color:var(--gold-d)!important;box-shadow:0 0 12px rgba(var(--glow),.4)}
+html[data-theme="light"] .tabs2.pc-caps{
+  background:rgba(255,255,255,.92)!important;border-color:#e2e8f0!important
+}
+html[data-theme="light"] .tabs2.pc-caps > button[data-st].on{color:#fff!important}
+
+/* پیام‌های ذخیره‌شده در پیوی — کارت قرمز زیبا */
+#list .row.rc.saved,#list button[data-hroom^="saved_"],#list .hm-row[data-hroom^="saved_"]{
+  --rcc:#ff4d6d;border-color:rgba(255,77,109,.45)!important
+}
+
+/* پایداری افکت/هاله/قاب اشتراک — انیمیشن متوقف نشود */
+.av[class*="h-"],.av[class*="h-pf"],.av[class*="h-rf"],
+.bub.has-bfx,.msg .bub.has-bfx,
+[class*="bfx-"],.tk-anim,.frame-anim,.halo-spin,.pf-frame,.pf-halo{
+  animation-play-state:running!important
+}
+html:not(.power-save) .av[class*="h-"]::before,
+html:not(.power-save) .av[class*="h-"]::after,
+html:not(.power-save) .av[class*="h-pf"]::before,
+html:not(.power-save) .av[class*="h-rf"]::after{
+  animation-play-state:running!important
+}
+/* در حالت صرفه‌جویی فقط فروشگاه متوقف شود نه پیام‌های چت‌روم */
+html.power-save #msgs .av[class*="h-"]::before,
+html.power-save #msgs .av[class*="h-"]::after,
+html.power-save #msgs .bub.has-bfx,
+html.power-save #msgs [class*="bfx-"]{
+  animation-play-state:running!important
+}
+
+/* ایموجی فروشگاه ثابت (بدون انیمیشن) — فقط موقع ارسال در حباب متحرک */
+#shop .prx-tgs,#shop [data-tgs],#shop .shop-ic .prx-tgs,
+#shop [data-t="prx"] .prx-tgs,.shop-grid .prx-tgs,.shop-ic .tg-gift-emoji{
+  animation:none!important
+}
+#shop lottie-player,#shop .tgs-player{animation:none!important}
+/* در پیام و واکنش‌ها متحرک بماند */
+.msg .prx-tgs,.msg [data-tgs],.rx .prx-tgs,.chip .prx-tgs,#tgDock .prx-tgs{
+  animation-play-state:running!important
+}
+
+/* واکنش روی پیام — زیباتر */
+.rx{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.rx .chip{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+  font-size:.85rem;cursor:pointer;transition:transform .12s,background .15s
+}
+.rx .chip:active{transform:scale(1.08)}
+.rx .chip.me{background:rgba(var(--glow),.22);border-color:var(--gold);box-shadow:0 0 10px rgba(var(--glow),.25)}
+.rx .chip .prx-tgs{width:18px;height:18px}
+#pcMsgMenu .mm-react{gap:4px;flex-wrap:wrap}
+#pcMsgMenu .mm-react button{
+  width:42px;height:42px;border-radius:14px;font-size:1.4rem;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)
+}
+#pcMsgMenu .mm-react button:active{transform:scale(1.12);background:rgba(var(--glow),.25)}
 
 /* ===== یادگاری‌های پروفایل (Keepsakes) ===== */
 .pf2-ks{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
