@@ -4042,6 +4042,51 @@ canvas.mbd{background-clip:padding-box}
 .pf-name .pf-tick .vtick{width:26px;height:26px;margin:0}
 .pf-name .pf-tick .tk-anim,.pf-name .pf-tick .prx-tick-tgs{width:30px;height:30px;margin:0}
 </style>
+<style id="emoSmoothCss">
+/* v1.99.23: پنل ایموجی سبک و خوشگل */
+#tgDock .tgd-sec{content-visibility:auto;contain-intrinsic-size:auto 220px}
+#tgDock .tgd-body,.ks-prx-grid{overscroll-behavior:contain}
+#tgDock .prx-tgs:empty,#ksPrxGrid .prx-tgs:empty{border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(167,139,250,.35),rgba(56,189,248,.08))}
+#tgDock .tgd-grid button:active,#ksEmRow .ks-em-pick:active{transform:scale(1.25)}
+#ksEmRow .ks-em-pick.on,#ksPrxGrid .ks-em-pick.on{box-shadow:0 0 0 2px #a78bfa,0 0 12px rgba(167,139,250,.6)}
+</style>
+<style id="glassBubCss">
+/* v1.99.24 */
+#msgs .msg .bub.bub-glass{position:relative;border-radius:22px!important;border:2px solid #f5b942!important;
+ background:linear-gradient(115deg,rgba(105,100,98,.92),rgba(24,20,20,.93) 45%,rgba(84,70,58,.92))!important;
+ box-shadow:0 0 10px rgba(245,185,66,.55),inset 0 0 14px rgba(255,255,255,.1)!important;color:#fff!important}
+#msgs .msg .bub.bub-glass .txt,#msgs .msg .bub.bub-glass .meta,#msgs .msg .bub.bub-glass .fwd{color:#fff!important}
+#msgs .msg .bub.bub-glass .bub-hd .lgn-box{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1))!important;
+ border:1px solid rgba(255,255,255,.45)!important;border-radius:999px!important;padding:3px 14px!important;box-shadow:inset 0 1px 4px rgba(255,255,255,.3)!important}
+.gl-clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:0}
+.gl-snow{position:absolute;left:0;right:0;top:-120px;bottom:0;opacity:.45;
+ background-image:radial-gradient(circle,#fff 1.6px,transparent 2.4px),radial-gradient(circle,#fff 1px,transparent 1.8px),radial-gradient(circle,rgba(255,255,255,.7) 2px,transparent 3px);
+ background-size:60px 60px,40px 40px,120px 120px;background-position:8px 12px,25px 30px,70px 50px;animation:glSnow 9s linear infinite}
+@keyframes glSnow{to{transform:translateY(120px)}}
+#msgs .av-spin{position:relative}
+#msgs .av-spin::before{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;z-index:2;
+ background:conic-gradient(#f5b942,#fff3c4,#b45309,#f5b942);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+ animation:glSpin 3.5s linear infinite}
+@keyframes glSpin{to{transform:rotate(360deg)}}
+html.hid .gl-snow,html.hid #msgs .av-spin::before{animation-play-state:paused}
+</style>
+<script>
+/* رنگ قاب چرخان داخل چت همون رنگ قاب پروفایله */
+addEventListener('load', () => {
+  let css = '';
+  for (const sh of document.styleSheets) {
+    let rules; try { rules = sh.cssRules; } catch (_) { continue; }
+    for (const r of rules) {
+      const m = /^\.frame\.(f-[a-z0-9]+)::?before$/i.exec(r.selectorText || '');
+      const bg = m && (r.style.backgroundImage || r.style.background);
+      if (bg) css += '#msgs .av-spin.' + m[1] + '::before{background:' + bg + '}';
+    }
+  }
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+});
+</script>
 </head>
 <body>
 <div id="pcMsgMenu" aria-hidden="true">
@@ -10974,20 +11019,25 @@ function pcBuildMsgChunk(m, dl, lastDay, type, peerRead, _nmNew) {
     ? (bx.attr && bx.attr.includes('style="') ? bx.attr.replace('style="', `style="${cos.style}`) : `${bx.attr} style="${cos.style}"`)
     : bx.attr;
   const isRoom = (type === 'public' || type === 'group' || type === 'channel');
-  const showRoomHd = isRoom && !m.deleted && !pmHid && !secHid;
+const pxF = isPremiox(u) || isPremium(u);
+  /* v1.99.24: حباب شیشه‌ای برای مشترک‌ها و صاحبان افکت */
+const glass = !m.deleted && !pmHid && !secHid && !m.bot && !m.official && isRealU(u) && !!(pxF || u.vip || (u.fx && u.fx !== 'none' && FX[u.fx]));
+const showRoomHd = (isRoom || (glass && type !== 'saved')) && !m.deleted && !pmHid && !secHid;
+const spinCls = (u.frame && /^[a-z0-9]+$/i.test(u.frame) && u.frame !== 'none') ? ' av-spin f-' + u.frame : '';
+const glassLayer = glass && !(u.fx && u.fx !== 'none' && FX[u.fx]) ? '<div class="gl-clip" aria-hidden="true"><i class="gl-snow"></i></div>' : '';
   const _mf = (u && u.msgFx && u.msgFx !== 'none' && canUseCustom((MSG_FXS.find(x => x.k === u.msgFx) || {}).req, u)) ? ' mf-' + u.msgFx : '';
   const _ma = (u && u.msgAnim && u.msgAnim !== 'none' && canUseCustom((MSG_ANIMS.find(x => x.k === u.msgAnim) || {}).req, u)) ? ' ma-' + u.msgAnim : '';
   const profAttr = (m.bot || m.official) ? '' : m.uid;
   const whoHtml = `<div class="who" data-prof="${profAttr}">${m.bot || m.official ? esc(u.name || m.name) : lgNm(u, m.name)}${m.bot ? '<span class="badge-pm" style="background:linear-gradient(135deg,#38bdf8,#2563eb)">BOT</span>' : ''}${!m.bot && u.vip ? '<span class="badge-vip"><i>♛</i>VIP</span>' : ''}${!m.bot && isPremiox(u) ? '<span class="badge-px"><i>✦</i>Premiox</span>' : (!m.bot && isPremium(u) ? '<span class="badge-pm"><i>★</i>Premium</span>' : '')}${u.signature && u.signature.text ? `<span class="sig-tag" title="امضای سازنده">✎ ${esc(u.signature.text)}</span>` : ''}</div>`;
-  const hdAvHtml = `<div class="bub-av" data-prof="${profAttr}"><div class="av sm ${frameCls(u)}${cos.isVipAny ? ' vip-ring' : ''}">${avatarHtml(u)}</div>${cos.isVipAny ? '<i class="mav-crn" aria-hidden="true">👑</i>' : ''}</div>`;
+  const hdAvHtml = `<div class="bub-av${spinCls}" data-prof="${profAttr}"><div class="av sm ${frameCls(u)}${cos.isVipAny ? ' vip-ring' : ''}">${avatarHtml(u)}</div>${cos.isVipAny ? '<i class="mav-crn" aria-hidden="true">👑</i>' : ''}</div>`;
   const roomHdHtml = showRoomHd ? `<div class="bub-hd">${hdAvHtml}${whoHtml}</div>` : '';
-  const showDmMav = !isRoom && type !== 'saved' && !m.deleted && !pmHid && !secHid && (cos.showMiniAv || cos.isVipAny);
+  const showDmMav = !showRoomHd && !isRoom && type !== 'saved' && !m.deleted && !pmHid && !secHid && (cos.showMiniAv || cos.isVipAny);
   const mavHtml = showDmMav
     ? `<div class="mav is-mini" data-prof="${profAttr}" style="cursor:pointer"><div class="av sm ${frameCls(u)}${cos.isVipAny ? ' vip-ring' : ''}">${avatarHtml(u)}</div>${cos.isVipAny ? '<i class="mav-crn" aria-hidden="true">👑</i>' : ''}</div>`
     : '';
   out += `<div class="msg ${mine ? 'mine' : ''} ${isRoom ? 'in-room' : ''} ${big ? 'big' : ''} ${_nmNew.has(m.id) ? 'v169new' : ''}${_ma}" id="m_${m.id}" data-id="${m.id}"${m.sfx === 'boom' ? ' data-boom="1"' : ''}>
     ${mavHtml}
-    <div class="bub ${m.release ? 'rel' : ''} ${bx.cls} ${cos.cls}${_mf}${showRoomHd ? ' has-rhd' : ''}"${bubAttr}>${cos.layer}${acts}
+    <div class="bub ${m.release ? 'rel' : ''} ${bx.cls} ${cos.cls}${_mf}${showRoomHd ? ' has-rhd' : ''}${glass ? ' bub-glass' : ''}"${bubAttr}>${glassLayer}${cos.layer}${acts}
       ${roomHdHtml}
       ${bx.tag}${body}${rx && !pmHid ? `<div class="rx">${rx}</div>` : ''}
       <div class="meta">${m.scheduled && !m.deleted ? '<span class="sched-tag" title="ارسال‌شده در زمان مشخص‌شده">⏰ زمان‌بندی‌شده</span>' : ''}${m.edited && !m.deleted ? '<span>ویرایش‌شده</span>' : ''}${m.ttl > 0 && !m.deleted ? `<span class="ttb" data-ttb="${m.id}">${ttbText(m)}</span>` : ''}${m.sfx === 'ghost' && !m.deleted ? `<span class="gxt" data-gx="${m.id}">${gxText(m)}</span>` : ''}<span>${hhmm(ms)}</span>${tick}</div>
@@ -21052,6 +21102,47 @@ async function prxPlay(el, packId, num) {
     el.dataset.stkOn='1';
   } catch(e){ el.textContent='✨'; }
 }
+/* v1.99.23: ایموجی‌های داخل پنل انتخاب فقط یک فریم ثابت‌اند، تا کیبورد هنگ نکند */
+const PRX_PICKERS = '#tgDock .prx-tgs, #ksPrxGrid';
+let __thIO = null, __thBusy = false;
+const __thQ = new Set();
+async function prxThumbPump() {
+  if (__thBusy) return;
+  __thBusy = true;
+  for (const el of __thQ) {
+    __thQ.delete(el);
+    if (!el.isConnected || el.dataset.stkOn === '1') continue;
+    try {
+      const url = prxUrl(el.dataset.prxPack, el.dataset.prxId); if (!url) continue;
+      await stkEnsureLibs();
+      const data = await stkLoadData(url);
+      if (!el.isConnected || el.dataset.th !== '1') continue;
+      el.innerHTML = '';
+      const a = window.lottie.loadAnimation({ container: el, renderer: 'svg', loop: false, autoplay: false,
+        animationData: data, rendererSettings: { progressiveLoad: true } });
+      a.goToAndStop(0, true);
+      __stkAnims.set(el, a); el.dataset.stkOn = '1';
+    } catch (_) { el.textContent = '✨'; }
+    await new Promise(r => requestAnimationFrame(r));
+  }
+  __thBusy = false;
+}
+function prxThumb(el) {
+  if (!__thIO) __thIO = new IntersectionObserver(es => {
+    es.forEach(en => {
+      const t = en.target;
+      if (en.isIntersecting) { t.dataset.th = '1'; if (t.dataset.stkOn !== '1') __thQ.add(t); }
+      else { t.dataset.th = ''; __thQ.delete(t); if (t.dataset.stkOn === '1') stkKill(t); }
+    });
+    prxThumbPump();
+  });
+  __thIO.observe(el);
+}
+/* موقع تایپ، همه‌ی انیمیشن‌ها مکث می‌کنند */
+const prxTyping = e => !!(e && e.matches && e.matches('#inMsg, #ksInput'));
+document.addEventListener('focusin', e => { if (prxTyping(e.target)) { try { window.lottie?.freeze(); } catch (_) {} } });
+document.addEventListener('focusout', e => { if (prxTyping(e.target)) { try { window.lottie?.unfreeze(); } catch (_) {} } });
+
 let __prxIO=null;
 function prxSync(root) {
   try {
@@ -21059,6 +21150,7 @@ function prxSync(root) {
     const box = root||document;
     [...box.querySelectorAll('[data-prx-pack][data-prx-id]')].forEach(el => {
       if (el.hasAttribute('data-prx-static')) return;
+      if (el.closest(PRX_PICKERS)) { prxThumb(el); return; }
       if (el.dataset.stkOn==='1') {
         if (typeof __stkAnims !== 'undefined' && __stkAnims.has(el)) { try { __stkAnims.get(el).play(); } catch (_) {} }
         return;
@@ -21747,8 +21839,10 @@ function tgDockToggle(tab) {
   const wasOpen = !d.classList.contains('hidden');
   if (wasOpen && (!tab || __tgTab === tab)) return tgDockClose();
   if (tab) __tgTab = tab;
+  try { $('inMsg')?.blur(); } catch (_) {}
   tgDockFill(); d.classList.remove('hidden');
 }
+document.addEventListener('focusin', e => { if (e.target?.id === 'inMsg') tgDockClose(); });
 document.addEventListener('click', e => {
   if (e.target.closest('#btnStk')) { e.preventDefault(); tgDockToggle(); }
 });
@@ -21796,7 +21890,7 @@ if (__rShop && !__rShop.__stkShop) {
   renderShop.__stkShop = true;
 } }
 
-const CURRENT_VERSION = "1.99.22";
+const CURRENT_VERSION = "1.99.24";
 window.__pcLatestVer = '';
 async function performAppUpdate(newVer) {
   try { toast('🔄 در حال دریافت و نصب بروزرسانی جدید…'); } catch (_) {}
